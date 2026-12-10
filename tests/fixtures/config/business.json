@@ -1,0 +1,13 @@
+{
+  "business_name": "Example Air Co",
+  "assistant_name": "Ava",
+  "country_code": "1",
+  "timezone": "America/New_York",
+  "call_window": {"start_hour": 8, "end_hour": 20},
+  "availability_sources": ["calendar"],
+  "reminder_owners": ["crm"],
+  "email_bounce_limit": 0.05,
+  "no_show_quiet_days": 7,
+  "meeting_minutes": 30,
+  "meeting_link": "https://meet.example.com/{lead_id}"
+}

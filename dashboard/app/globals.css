@@ -1,0 +1,571 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbar styles */
+@layer utilities {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 3px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.93rem; /* Reduced from default 1rem (16px) to about 15px */
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  /* Subtle transitions for smooth interactions */
+  .transition-smooth {
+    transition: all 0.2s ease-in-out;
+  }
+  
+  .transition-subtle {
+    transition: all 0.15s ease-out;
+  }
+  
+  /* Custom scrollbar positioning - only scrollbar at right edge */
+  .scrollbar-right-edge {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+  }
+  
+  .scrollbar-right-edge::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  .scrollbar-right-edge::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 10px 0;
+  }
+  
+  .scrollbar-right-edge::-webkit-scrollbar-thumb {
+    background-color: rgba(156, 163, 175, 0.5);
+    border-radius: 4px;
+    margin: 10px 0;
+  }
+  
+  .scrollbar-right-edge::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(156, 163, 175, 0.7);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes slideInUp {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slideInUp {
+  animation: slideInUp 0.3s ease-out;
+}
+
+@layer base {
+  :root {
+    --radius: 0.65rem;
+    --sidebar-width: 16rem;
+    --sidebar-width-icon: 3rem;
+
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.141 0.005 285.823);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.141 0.005 285.823);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.141 0.005 285.823);
+    --primary: 215 25% 35%;
+    --primary-foreground: 0 0% 97%;
+    --secondary: oklch(0.967 0.001 286.375);
+    --secondary-foreground: oklch(0.21 0.006 285.885);
+    --muted: oklch(0.967 0.001 286.375);
+    --muted-foreground: oklch(0.552 0.016 285.938);
+    --accent: 215 25% 35%;
+    --accent-foreground: 0 0% 97%;
+    --destructive: oklch(0.577 0.245 27.325);
+    --destructive-foreground: oklch(0.97 0.014 254.604);
+    --border: oklch(0.92 0.004 286.32);
+    --input: oklch(0.92 0.004 286.32);
+    --ring: oklch(0.708 0 0);
+    --chart-1: 215 25% 35%;
+    --chart-2: 215 20% 45%;
+    --chart-3: 215 18% 55%;
+    --chart-4: 215 18% 68%;
+    --chart-5: 215 20% 80%;
+
+    --sidebar: oklch(0.97 0.003 264);
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 220 14% 90%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 88%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 220 14% 96%;
+    
+    /* Deep rich blue accent color */
+    --accent-blue: #475569;
+    
+    /* Purple accent for calls/phone actions */
+    --accent-purple: #9333EA;
+    --accent-purple-light: #A855F7;
+    --accent-purple-dark: #7E22CE;
+    
+    /* Priority/Status colors */
+    --priority-hot: oklch(0.85 0.15 350);
+    --priority-hot-bg: oklch(0.95 0.05 350);
+    --priority-hot-border: oklch(0.90 0.10 350);
+    --priority-warm: oklch(0.70 0.05 285);
+    --priority-warm-bg: oklch(0.95 0.02 285);
+    --priority-warm-border: oklch(0.85 0.05 285);
+    
+    /* Status badge colors */
+    --status-new: oklch(0.60 0.02 285);
+    --status-new-bg: oklch(0.97 0.01 285);
+    --status-new-border: oklch(0.92 0.02 285);
+    --status-contacted: oklch(0.50 0.15 250);
+    --status-contacted-bg: oklch(0.95 0.05 250);
+    --status-contacted-border: oklch(0.90 0.10 250);
+    --status-replied: oklch(0.65 0.20 70);
+    --status-replied-bg: oklch(0.97 0.05 70);
+    --status-replied-border: oklch(0.92 0.10 70);
+    --status-booked: oklch(0.55 0.20 150);
+    --status-booked-bg: oklch(0.97 0.05 150);
+    --status-booked-border: oklch(0.92 0.10 150);
+    --status-followed-up: oklch(0.60 0.15 280);
+    --status-followed-up-bg: oklch(0.97 0.05 280);
+    --status-followed-up-border: oklch(0.92 0.10 280);
+    
+    /* Icon/Feature accent colors */
+    --accent-blue: #3B82F6;
+    --accent-blue-light: #60A5FA;
+    --accent-blue-bg: oklch(0.95 0.05 250);
+    --accent-blue-bg-opacity: rgba(59, 130, 246, 0.2);
+    --accent-green: #10B981;
+    --accent-green-light: #34D399;
+    --accent-green-bg: oklch(0.95 0.05 150);
+    --accent-yellow: #F59E0B;
+    --accent-yellow-light: #FBBF24;
+    --accent-yellow-bg: oklch(0.97 0.05 70);
+    --accent-purple-bg-opacity: rgba(147, 51, 234, 0.2);
+    --accent-purple-bg-opacity-light: rgba(147, 51, 234, 0.1);
+
+    /* Legacy support for HSL format */
+    --sidebar-bg: oklch(0.97 0.003 264);
+    --sidebar-fg: oklch(0.141 0.005 285.823);
+    --sidebar-active-bg: oklch(0.967 0.001 286.375);
+    --sidebar-active-fg: oklch(0.21 0.006 285.885);
+    --sidebar-hover-bg: oklch(0.967 0.001 286.375);
+    --sidebar-hover-fg: oklch(0.21 0.006 285.885);
+  }
+
+  .dark {
+    --background: oklch(0.141 0.005 285.823);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.21 0.006 285.885);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.21 0.006 285.885);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: 215 25% 35%;
+    --primary-foreground: 0 0% 97%;
+    --secondary: oklch(0.274 0.006 286.033);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.274 0.006 286.033);
+    --muted-foreground: oklch(0.705 0.015 286.067);
+    --accent: 215 25% 35%;
+    --accent-foreground: 0 0% 97%;
+    --destructive: oklch(0.704 0.191 22.216);
+    --destructive-foreground: oklch(0.97 0.014 254.604);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: 215 25% 35%;
+    --chart-2: 215 20% 45%;
+    --chart-3: 215 18% 55%;
+    --chart-4: 215 18% 68%;
+    --chart-5: 215 20% 80%;
+
+    --sidebar: oklch(0.21 0.006 285.885);
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Legacy support for HSL format */
+    --sidebar-bg: oklch(0.21 0.006 285.885);
+    --sidebar-fg: oklch(0.985 0 0);
+    --sidebar-active-bg: oklch(0.274 0.006 286.033);
+    --sidebar-active-fg: oklch(0.985 0 0);
+    --sidebar-hover-bg: oklch(0.274 0.006 286.033);
+    --sidebar-hover-fg: oklch(0.985 0 0);
+    --sidebar-background: 240 5.9% 10%;
+    
+    /* Purple accent for calls/phone actions (dark mode) */
+    --accent-purple: #A855F7;
+    --accent-purple-light: #C084FC;
+    --accent-purple-dark: #9333EA;
+    
+    /* Priority/Status colors (dark mode) */
+    --priority-hot: oklch(0.75 0.20 350);
+    --priority-hot-bg: oklch(0.25 0.10 350);
+    --priority-hot-border: oklch(0.35 0.15 350);
+    --priority-warm: oklch(0.65 0.08 285);
+    --priority-warm-bg: oklch(0.25 0.05 285);
+    --priority-warm-border: oklch(0.35 0.08 285);
+    
+    /* Status badge colors (dark mode) */
+    --status-new: oklch(0.70 0.03 285);
+    --status-new-bg: oklch(0.25 0.02 285);
+    --status-new-border: oklch(0.35 0.03 285);
+    --status-contacted: oklch(0.65 0.18 250);
+    --status-contacted-bg: oklch(0.25 0.08 250);
+    --status-contacted-border: oklch(0.35 0.12 250);
+    --status-replied: oklch(0.70 0.22 70);
+    --status-replied-bg: oklch(0.25 0.08 70);
+    --status-replied-border: oklch(0.35 0.15 70);
+    --status-booked: oklch(0.65 0.22 150);
+    --status-booked-bg: oklch(0.25 0.08 150);
+    --status-booked-border: oklch(0.35 0.15 150);
+    --status-followed-up: oklch(0.70 0.18 280);
+    --status-followed-up-bg: oklch(0.25 0.08 280);
+    --status-followed-up-border: oklch(0.35 0.12 280);
+    
+    /* Icon/Feature accent colors (dark mode) */
+    --accent-blue: #60A5FA;
+    --accent-blue-light: #93C5FD;
+    --accent-blue-bg: oklch(0.25 0.08 250);
+    --accent-blue-bg-opacity: rgba(96, 165, 250, 0.2);
+    --accent-green: #34D399;
+    --accent-green-light: #6EE7B7;
+    --accent-green-bg: oklch(0.25 0.08 150);
+    --accent-yellow: #FBBF24;
+    --accent-yellow-light: #FCD34D;
+    --accent-yellow-bg: oklch(0.25 0.08 70);
+    --accent-purple-bg-opacity: rgba(168, 85, 247, 0.2);
+    --accent-purple-bg-opacity-light: rgba(168, 85, 247, 0.1);
+  }
+}
+
+@layer base {
+* {
+  @apply border-border;
+}
+
+/* Add subtle transitions to interactive elements */
+button, a, [role="button"] {
+  @apply transition-all duration-200 ease-out;
+}
+
+.card, [class*="Card"] {
+  @apply transition-all duration-200 ease-out;
+}
+
+input, select, textarea {
+  @apply transition-all duration-200 ease-out;
+}
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* Ensure Radix UI Portals render correctly */
+[data-radix-portal] {
+  z-index: 99999 !important;
+  position: fixed !important;
+}
+
+/* Ensure Select dropdown is visible */
+[data-radix-select-content] {
+  z-index: 99999 !important;
+  background-color: var(--popover) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3) !important;
+}
+
+@layer components {
+  /* Theme-aware card styles */
+  .theme-card {
+    @apply bg-card border border-border shadow-sm;
+    border-radius: var(--radius);
+  }
+
+  .theme-card-hover {
+    @apply transition-all duration-200 hover:shadow-md;
+  }
+
+  /* Theme-aware button styles */
+  .theme-button {
+    @apply font-medium transition-all duration-200;
+    border-radius: var(--radius);
+  }
+
+  .theme-button-primary {
+    @apply bg-primary text-primary-foreground;
+  }
+  
+  .theme-button-primary:hover {
+    opacity: 0.9;
+  }
+
+  .theme-button-secondary {
+    @apply bg-secondary text-secondary-foreground;
+  }
+  
+  .theme-button-secondary:hover {
+    opacity: 0.8;
+  }
+
+  .theme-button-accent {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius);
+    font-weight: 500;
+    transition-property: all;
+    transition-duration: 200ms;
+  }
+
+  .theme-button-accent:hover {
+    opacity: 0.9;
+  }
+
+  /* Theme-aware input styles */
+  .theme-input {
+    @apply bg-background border border-input py-2 px-3 text-foreground focus:outline-none focus:ring-1 focus:ring-ring;
+    border-radius: var(--radius);
+  }
+
+  /* Theme-aware table styles */
+  .theme-table-header {
+    @apply bg-muted border-b border-border;
+  }
+
+  .theme-table-row {
+    @apply border-b border-border hover:bg-muted/50 transition-colors;
+  }
+
+  /* Theme-aware modal styles */
+  .theme-modal-overlay {
+    @apply bg-black/50 dark:bg-black/70 backdrop-blur-sm;
+  }
+
+  .theme-modal-content {
+    @apply bg-card border border-border shadow-lg;
+    border-radius: var(--radius);
+  }
+}
+
+/* Apple-inspired card styles */
+.apple-card {
+  @apply bg-card border border-border shadow-sm;
+  border-radius: var(--radius);
+}
+
+.apple-card-hover {
+  @apply transition-all duration-200 hover:shadow-md;
+}
+
+/* Apple-inspired button styles */
+.apple-button {
+  @apply font-medium transition-all duration-200;
+  border-radius: var(--radius);
+}
+
+.apple-button-primary {
+  @apply bg-primary text-primary-foreground;
+}
+
+.apple-button-primary:hover {
+  opacity: 0.9;
+}
+
+.apple-button-secondary {
+  @apply bg-secondary text-secondary-foreground;
+}
+
+.apple-button-secondary:hover {
+  opacity: 0.8;
+}
+
+.apple-button-accent {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--radius);
+  font-weight: 500;
+  transition-property: all;
+  transition-duration: 200ms;
+}
+
+.apple-button-accent:hover {
+  opacity: 0.9;
+}
+
+/* Adjust spacing for common components */
+.p-6 {
+  padding: 1.4rem; /* Slightly reduced from 1.5rem */
+}
+
+.gap-4 {
+  gap: 0.95rem; /* Slightly reduced from 1rem */
+}
+
+/* Adjust text sizes */
+.text-2xl {
+  font-size: 1.4rem; /* Reduced from 1.5rem */
+}
+
+.text-xl {
+  font-size: 1.15rem; /* Reduced from 1.25rem */
+}
+
+.text-lg {
+  font-size: 1.05rem; /* Reduced from 1.125rem */
+}
+
+/* Adjust icon sizes - only set the dimension each class names (so .h-10 on inputs doesn't force width) */
+.w-10 {
+  width: 2.4rem;
+}
+.h-10 {
+  height: 2.4rem;
+}
+
+.w-8 {
+  width: 1.9rem;
+}
+.h-8 {
+  height: 1.9rem;
+}
+
+.w-6 {
+  width: 1.4rem;
+}
+.h-6 {
+  height: 1.4rem;
+}
+
+.w-5 {
+  width: 1.2rem;
+}
+.h-5 {
+  height: 1.2rem;
+}
+
+.w-4 {
+  width: 0.95rem;
+}
+.h-4 {
+  height: 0.95rem;
+}
+
+/* Custom scrollbar for the area code list */
+.max-h-48::-webkit-scrollbar {
+  width: 6px;
+}
+
+.max-h-48::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+
+.max-h-48::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+
+.max-h-48::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Light mode scrollbar */
+.light .max-h-48::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.light .max-h-48::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.light .max-h-48::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Fix drag and drop cursor offset for @hello-pangea/dnd */
+[data-rbd-drag-handle-draggable-id] {
+  cursor: grab !important;
+}
+
+[data-rbd-drag-handle-draggable-id]:active {
+  cursor: grabbing !important;
+}
+
+/* Fix drag preview positioning to follow cursor exactly */
+[data-rbd-draggable-id] {
+  touch-action: none;
+}
+
+/* Ensure drag preview follows cursor precisely */
+[data-rbd-drag-handle-context-id] {
+  cursor: grab !important;
+}
+
+[data-rbd-drag-handle-context-id]:active {
+  cursor: grabbing !important;
+}
+
+/* Fix the drag preview portal positioning - make it follow cursor exactly */
+body > [data-rbd-drag-preview] {
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+  z-index: 9999 !important;
+}
+
+/* Ensure the dragged element follows cursor exactly */
+[data-rbd-drag-preview] {
+  pointer-events: none !important;
+  z-index: 9999 !important;
+  will-change: transform;
+}
+
+/* Override any transform that might offset the preview */
+[data-rbd-drag-preview] * {
+  pointer-events: none !important;
+}

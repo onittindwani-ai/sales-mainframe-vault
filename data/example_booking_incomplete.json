@@ -1,0 +1,10 @@
+{
+  "calendar_booking": "booking-L99",
+  "crm_meeting": "",
+  "details": {
+    "appointment_time": "2027-03-03T10:00:00-05:00",
+    "meeting_link": "",
+    "status": "booked",
+    "contact_email": "owner@example.com"
+  }
+}

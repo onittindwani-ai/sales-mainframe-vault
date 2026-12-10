@@ -1,0 +1,197 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000443",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        496,
+        64
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "manual-outreach-initiating-workflow-trigger-hubspotSales-closedLost",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000444",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -336,
+        64
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "content": "## Batch limit: set to your own volume",
+        "height": 336,
+        "color": 3
+      },
+      "id": "00000000-0000-0000-0000-000000000445",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        160,
+        -96
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000446",
+      "name": "Execution Data",
+      "type": "n8n-nodes-base.executionData",
+      "position": [
+        -48,
+        64
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/start-call-sending-hubspotSales-closedLost",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json, null, 2) }}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000447",
+      "name": "send to actual lead creation flow",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        784,
+        80
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "url": "=https://YOUR-PROJECT.supabase.co/rest/v1/closed_lost_deals?select=*&status=eq.draft&Email=not.is.null&Email=not.eq.&Phone=not.is.null&Phone=not.eq.&added_to_leads_table=eq.false&limit=40",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"apikey\": \"YOUR_SECRET\",\n  \"Authorization\": \"Bearer YOUR_SECRET\",\n  \"Content-Type\": \"application/json\"\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000448",
+      "name": "get leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        224,
+        64
+      ],
+      "typeVersion": 4.3
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/manual-outreach-initiating-workflow-trigger-hubspotSales-closedLost",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000449",
+      "name": "start adding",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -80,
+        -208
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {},
+      "id": "00000000-0000-0000-0000-000000000450",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        -336,
+        -208
+      ],
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "send to actual lead creation flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execution Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data": {
+      "main": [
+        [
+          {
+            "node": "get leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send to actual lead creation flow": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get leads": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "start adding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

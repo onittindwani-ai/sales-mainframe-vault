@@ -1,0 +1,1154 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $('Webhook').item.json.body.lead_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -4576,
+        -96
+      ],
+      "id": "00000000-0000-0000-0000-000000000236",
+      "name": "get lead",
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Appointment No Show SMS Follow Ups Ended"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000237",
+      "name": "update data in leads table4",
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "sms_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -3440,
+        -96
+      ],
+      "id": "00000000-0000-0000-0000-000000000238",
+      "name": "get sms analytics3",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000116",
+              "name": "lead_id",
+              "value": "={{ $('Webhook').item.json.body.lead_id }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000117",
+              "name": "conversation_id",
+              "value": "={{ $('get conversation').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000118",
+              "name": "sms_analytics_id",
+              "value": "={{ $('set sms analytics id').item.json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2192,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000239",
+      "name": "set ids"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "00000000-0000-0000-0000-000000000125"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000126",
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "does not exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -3200,
+        -96
+      ],
+      "id": "00000000-0000-0000-0000-000000000240",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "tableId": "sms_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -2992,
+        32
+      ],
+      "id": "00000000-0000-0000-0000-000000000241",
+      "name": "create sms analytics",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000129",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2480,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000242",
+      "name": "set sms analytics id"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.lead_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -4032,
+        -96
+      ],
+      "id": "00000000-0000-0000-0000-000000000243",
+      "name": "get lead3",
+      "alwaysOutputData": false,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.lead_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -3776,
+        -96
+      ],
+      "id": "00000000-0000-0000-0000-000000000244",
+      "name": "get conversation",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executionData",
+      "typeVersion": 1.1,
+      "position": [
+        -4320,
+        -96
+      ],
+      "id": "00000000-0000-0000-0000-000000000245",
+      "name": "Execution Data"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get lead3').item.json.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "=Appointment No Show SMS Follow Ups Ended"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        2496,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000246",
+      "name": "update contact status",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "credentials": {
+        "hubspotAppToken": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000141",
+              "name": "sms",
+              "value": "={{ JSON.stringify($('output messages').item.json, null, 2) }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000142",
+              "name": "messages_content",
+              "value": "={{ $json.all_messages_combined }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000143",
+              "name": "last_message",
+              "value": "={{ $json.last_message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1248,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000247",
+      "name": "set sms"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get messages object directly from \"output messages\" node\nconst messagesObj = $('output messages').item.json;\n\n// Extract keys and sort them (message_1, message_2, message_3...)\nconst keys = Object.keys(messagesObj)\n  .filter(k => k.startsWith('message_'))\n  .sort((a, b) => {\n    const numA = parseInt(a.split('_')[1]);\n    const numB = parseInt(b.split('_')[1]);\n    return numA - numB;\n  });\n\n// Map values in correct order\nconst allMessages = keys.map(k => messagesObj[k]);\n\n// Last message\nconst lastMessage = allMessages[allMessages.length - 1] || \"\";\n\n// Combine with TWO line breaks\nconst combinedMessages = allMessages.join(\"\\n\\n\");\n\n// Return clean output\nreturn [\n  {\n    json: {\n      last_message: lastMessage,\n      all_messages_combined: combinedMessages\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1568,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000248",
+      "name": "extract last message and messages content"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "trigger-noshow-followup-sms-sending",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -4880,
+        -96
+      ],
+      "id": "00000000-0000-0000-0000-000000000249",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "sms_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -2752,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000251",
+      "name": "get sms analytics",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get webhook data\nconst webhookNode = $('Webhook').item.json;\nconst stepNumber = webhookNode.body?.step_number;\n\n// Get lead data\nconst leadNode = $('get lead').item.json;\n\nconst companyName = leadNode?.company_name || 'your team';\n\n// Format appointment date properly if it exists\nlet appointmentText = '';\nif (leadNode?.appointment_booked_for) {\n  appointmentText = ` on ${leadNode.appointment_booked_for}`;\n}\n\n// Prepare output container\nlet output = {};\n\nif (stepNumber === 2) {\n  output = {\n    message_1: `Hi team at ${companyName}, I noticed we didn't connect for our scheduled meeting${appointmentText}.`,\n    message_2: \"I've been looking forward to showing you how {BUSINESS_NAME} helps {CUSTOMER_TYPE}s scale their operations.\",\n    message_3: \"When are you free to get back on a call to go through those details?\"\n  };\n}\n\nelse if (stepNumber === 4) {\n  output = {\n    message_1: `Checking in with ${companyName} again regarding our missed meeting${appointmentText}.`,\n    message_2: \"A lot of {CUSTOMER_TYPE} we work with find that {PRODUCT_CATEGORY} {PROOF_POINT_TIME_SAVED}.\",\n    message_3: `Are you free for a quick 10 minute chat tomorrow to see if it's a fit for ${companyName}?`\n  };\n}\n\nelse if (stepNumber === 7) {\n  output = {\n    message_1: `Hope the team at ${companyName} is having a productive week.`,\n    message_2: \"I'd still love to show you how we help with {AUTOMATED_TASKS} so you get {VALUE_PROPOSITION}.\",\n    message_3: `Shall we find a new time to chat? Our slot${appointmentText} was just the start.`\n  };\n}\n\nelse if (stepNumber === 9) {\n  output = {\n    message_1: `Checking in one more time with ${companyName} since our missed slot${appointmentText}.`,\n    message_2: \"We're seeing great results for businesses like yours right now.\",\n    message_3: \"Do you have 10 minutes Friday or Monday to get this set up?\"\n  };\n}\n\nelse if (stepNumber === 10) {\n  output = {\n    message_1: `Last nudge here for ${companyName} before I close this thread out for now.`,\n    message_2: `Since we missed our meeting${appointmentText}, I want to make sure you have the right tools for the upcoming busy period.`,\n    message_3: \"Should I keep your info on file, or do you want to grab 10 mins now to talk growth?\"\n  };\n}\n\nelse {\n  output = {\n    error: `No SMS template configured for step_number ${stepNumber}`\n  };\n}\n\nreturn [{ json: output }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1872,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000252",
+      "name": "output messages"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "sms_messages_sent",
+              "fieldValue": "={{ Number($('get lead4').item.json.sms_messages_sent || 0) + 1 }}"
+            },
+            {
+              "fieldId": "last_sms_sent",
+              "fieldValue": "={{ $('extract last message and messages content').item.json.last_message }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ {2:\"First\",4:\"Second\",7:\"Third\",9:\"Fourth\",10:\"Fifth\"}[$('Webhook').item.json.body.step_number] }} Appointment No Show Follow Up SMS Sent"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        752,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000253",
+      "name": "update data in leads table3",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.conversation }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "second_message_sent",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "all_messages_content",
+              "fieldValue": "={{ $('get conversation1').item.json.all_messages_content }}\n\n\nSent:\n\n{{ $('extract last message and messages content').item.json.all_messages_combined }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000254",
+      "name": "update messages content1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.conversation }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000255",
+      "name": "get conversation1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get lead').item.json.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "all_sms_history",
+                "value": "={{ $('get conversation1').last().json.all_messages_content }}\n\n\nSent:\n\n{{ $('extract last message and messages content').item.json.all_messages_combined }}"
+              },
+              {
+                "property": "last_sms_sent_text",
+                "value": "={{ $('extract last message and messages content').item.json.last_message }}"
+              },
+              {
+                "property": "outbound_contact_status",
+                "value": "={{ {2:\"First\",4:\"Second\",7:\"Third\",9:\"Fourth\",10:\"Fifth\"}[$('Webhook').item.json.body.step_number] }} Appointment No Show Follow Up SMS Sent"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1072,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000256",
+      "name": "update contact conversation and status1",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "credentials": {
+        "hubspotAppToken": {}
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the raw JSON string from previous node\nconst raw = $input.item.json.sms;\n\n// Parse it into an object\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  throw new Error(\"Invalid JSON in 'sms' field: \" + e.message);\n}\n\n// Messages are now top-level keys like message_1, message_2, etc.\nconst output = [];\n\nfor (const key of Object.keys(parsed)) {\n  output.push({\n    message: parsed[key]\n  });\n}\n\n// Return each as its own item\nreturn output.map(item => ({ json: item }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -944,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000257",
+      "name": "output messages as different items1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -592,
+        -112
+      ],
+      "id": "00000000-0000-0000-0000-000000000258",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.contiguity.com/send/text",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Authorization\": \"Bearer YOUR_SECRET\",\n  \"Content-Type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"+{{ $('get lead').item.json.phone.replace(/\\D/g, \"\") }}\",\n  \"from\": \"+15550100000\",\n  \"message\": {{ JSON.stringify($json.message) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -336,
+        16
+      ],
+      "id": "00000000-0000-0000-0000-000000000259",
+      "name": "contiguity send sms 1"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        -224
+      ],
+      "id": "00000000-0000-0000-0000-000000000260",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "sms_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "messages_sent",
+              "fieldValue": "={{ Number($json.messages_sent) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000261",
+      "name": "update sms analytics",
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000262",
+      "name": "get lead4",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "sms_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000263",
+      "name": "get sms analytics1",
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook').item.json.body.step_number === 10 }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "00000000-0000-0000-0000-000000000264"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "proceed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000265",
+                    "leftValue": "={{ $('Webhook').item.json.body.step_number === 10 }}",
+                    "rightValue": "false",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "don't proceed"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1888,
+        -128
+      ],
+      "id": "00000000-0000-0000-0000-000000000266",
+      "name": "last step or not"
+    },
+    {
+      "parameters": {
+        "content": "# THIS WORKFLOW GETS TRIGGERED BY THE EMAIL AND SMS AFTER ANALYSIS FLOW, WHENEVER IT IS THE TIME TO SEND AN SMS TO A LEAD, LIKE EXACTLY WHEN IT IS NEEDED TO SEND THE SMS TO A LEAD, THEN THIS WORKFLOW WOULD GET TRIGGERED, TO ACTUALLY TAKE THE DATA FROM WEBHOOK, PROCESS IT, SPLIT IT, SEND MESSAGES USING CONTIGUITY PERFECTLY, AND THEN UPDATE THE DATA ABOTU THAT LEAD PERFECTLY IN SUPABASE:",
+        "height": 320,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -5360,
+        -224
+      ],
+      "name": "Workflow overview",
+      "id": "workflow-overview-note"
+    }
+  ],
+  "connections": {
+    "get lead": {
+      "main": [
+        [
+          {
+            "node": "Execution Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update data in leads table4": {
+      "main": [
+        [
+          {
+            "node": "update contact status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get sms analytics3": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set ids": {
+      "main": [
+        [
+          {
+            "node": "output messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "get sms analytics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create sms analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create sms analytics": {
+      "main": [
+        [
+          {
+            "node": "get sms analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set sms analytics id": {
+      "main": [
+        [
+          {
+            "node": "set ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead3": {
+      "main": [
+        [
+          {
+            "node": "get conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversation": {
+      "main": [
+        [
+          {
+            "node": "get sms analytics3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data": {
+      "main": [
+        [
+          {
+            "node": "get lead3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set sms": {
+      "main": [
+        [
+          {
+            "node": "output messages as different items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extract last message and messages content": {
+      "main": [
+        [
+          {
+            "node": "set sms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "get lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get sms analytics": {
+      "main": [
+        [
+          {
+            "node": "set sms analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "output messages": {
+      "main": [
+        [
+          {
+            "node": "extract last message and messages content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update data in leads table3": {
+      "main": [
+        [
+          {
+            "node": "update contact conversation and status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update messages content1": {
+      "main": [
+        [
+          {
+            "node": "get lead4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversation1": {
+      "main": [
+        [
+          {
+            "node": "update messages content1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact conversation and status1": {
+      "main": [
+        [
+          {
+            "node": "get sms analytics1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "output messages as different items1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "contiguity send sms 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "contiguity send sms 1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "get conversation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update sms analytics": {
+      "main": [
+        [
+          {
+            "node": "last step or not",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead4": {
+      "main": [
+        [
+          {
+            "node": "update data in leads table3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get sms analytics1": {
+      "main": [
+        [
+          {
+            "node": "update sms analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "last step or not": {
+      "main": [
+        [
+          {
+            "node": "update data in leads table4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

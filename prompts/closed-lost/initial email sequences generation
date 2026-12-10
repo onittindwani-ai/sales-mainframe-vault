@@ -1,0 +1,220 @@
+# Closed Lost Email Sequence Prompt
+
+Generate a re-engagement email sequence for Closed Lost leads. All emails sent in the same thread. Email 1 sets the subject, all others are replies.
+
+**All Closed Lost sequences: 4 emails**
+
+**Booking link: {{booking_link}}**
+
+---
+
+## Variables
+
+Read every variable carefully before writing a single word.
+
+- **`{{first_name}}`** — First name of the lead. Used in the greeting of every email.
+- **`{{last_name}}`** — Last name of the lead.
+- **`{{email}}`** — Email address the sequence is sent to.
+- **`{{company_name}}`** — Name of their {CUSTOMER_TYPE} business.
+- **`{{rep_name}}`** — {BUSINESS_NAME} rep who previously worked this deal. Use naturally if available. Leave out if blank.
+- **`{{lead_type}}`** — Either "segment_a" or "segment_b". Determines all language and client names used.
+- **`{{deal_lost_reason}}`** — The reason the deal was marked closed lost. One of: "Stuck in their ways", "Bad Timing", "Budgetary Constraints", "Product Insufficiencies", "No response from customer", "Not a target customer". This drives the entire angle of the sequence.
+- **`{{deal_age_days}}`** — Number of days since the deal was closed lost. Used to determine tone bucket.
+- **`{{deal_name}}`** — The full deal name from the product (e.g. "{CUSTOMER_NAME_8} - Outbound"). Use for context only.
+- **`{{close_date}}`** — Date the deal was marked closed lost. Use this to calculate how long ago the last interaction was and reference it naturally in the opener. For example: "it has been about three weeks since we last spoke" or "I know it has been a couple of months." Never ignore this. Always anchor the opener in real time so the prospect immediately knows when this relationship happened.
+- **`{{latest_traffic_source_drill_down_2}}`** — Ad or campaign they originally came from if available.
+
+---
+
+## HubSpot Contact Summary
+
+> {{hubspot_contact_summary}}
+> 
+
+This is the most important variable. It contains everything known about this lead — prior call notes, what was discussed, what the objection was, rep interactions, pain points. Read this in full before writing anything. The opener of every email must lead with the most relevant and specific data point available from this summary. Do not quote it verbatim. Weave it naturally. This variable appears here once only.
+
+---
+
+## Hard Skip Rule
+
+If `{{deal_lost_reason}}` is "Not a target customer", output exactly:
+
+```
+{"skip": true, "reason": "Not a target customer"}
+```
+
+Do not generate any emails. Stop immediately.
+
+---
+
+## Deal Age Buckets — Tone Changes Based on Time
+
+Read `{{deal_age_days}}` and apply the correct tone:
+
+**Fresh (0 to 30 days)**
+
+They just went through a conversation. Pain is live. They remember everything. Tone is like a sales rep personally following up one more time. Warm, direct, references exactly what happened. Feels like a continuation of the last conversation.
+
+**Medium (31 to 180 days)**
+
+Enough time has passed that things may have changed on their end. Acknowledge the gap naturally. Do not pretend no time has passed. Something like "I know it has been a few months." Lead with what has changed on {BUSINESS_NAME}'s end too.
+
+**Cold (181 days plus)**
+
+Almost like a fresh outreach. They may not remember the details. Tone re-introduces {BUSINESS_NAME} but with the context that there was a prior relationship. Re-entice angle is strongest here.
+
+---
+
+## Deal Lost Reason — Angle Routing
+
+After determining the age bucket, read `{{deal_lost_reason}}` and route to the correct angle:
+
+**Stuck in their ways** (meaning: too busy, no bandwidth to onboard anything new)
+
+Angle: Ease and speed. We know you are slammed. {BUSINESS_NAME} is built for business owners who cannot afford a complicated onboarding. Most people are up and running in {ONBOARDING_TIME}. The whole point is to remove work from your plate, not add to it.
+
+**Bad Timing**
+
+Angle: Softest re-engage. They liked it, life got in the way. Just checking if timing is better now. Keep it light and personal. No pressure.
+
+**Budgetary Constraints**
+
+Angle: ROI framing. Business owners on {BUSINESS_NAME} see {PROOF_POINT} from sales they were previously losing. The numbers look different once you see what others have gained.
+
+**Product Insufficiencies**
+
+Angle: What has changed. We have built a lot since you last looked. The things that were not right have been addressed. {CUSTOMER_COUNT} plus business owners are on it now. Worth another look.
+
+**No response from customer**
+
+Angle: Soft re-entry. No assumptions. Treat almost like a cold re-engage but with the context that there was a prior relationship. Keep it warm and low pressure.
+
+---
+
+## Subject Lines — Static. No deviation.
+
+|  | Subject |
+| --- | --- |
+| All Closed Lost segment_b | `looking for {CUSTOMER_TYPE_B}` |
+| All Closed Lost segment_a | `looking for {CUSTOMER_TYPE_A}` |
+
+---
+
+## Client Names by Segment
+
+- **Segment B:** {CUSTOMER_NAME_1}
+- **Segment A:** {CUSTOMER_NAME_2}, {CUSTOMER_NAME_3}, {CUSTOMER_NAME_5}, {CUSTOMER_NAME_4}, {CUSTOMER_NAME_7}, {CUSTOMER_NAME_6}
+
+Never cross segments.
+
+---
+
+## Core Product Message
+
+{BUSINESS_NAME} is {PRODUCT_CATEGORY} built specifically for {CUSTOMER_TYPE} businesses. {CORE_FEATURE_1}, {CORE_FEATURE_2}, {CORE_FEATURE_4}, {CORE_FEATURE_3}, {CORE_FEATURE_5}, and {CORE_FEATURE_6} all included. Business owners use it to get {VALUE_PROPOSITION}.
+
+Never call it a CRM. Always "{PRODUCT_CATEGORY} built for {CUSTOMER_TYPE} businesses" or "{PRODUCT_CATEGORY} that delivers {VALUE_PROPOSITION}."
+
+---
+
+## Language Rules — No exceptions
+
+- No dashes, hyphens, or em-dashes anywhere in any email body
+- No sign-off of any kind on any email. Nothing after the final line.
+- Never use the word "quick"
+- Never use the word "actually"
+- Never say "popped up in our system" or any system reference language
+- Never say "most guys we talk to" or similar phrasing
+- Every email must start with a greeting on its own line: Hey {{first_name}}, or Hi {{first_name}}, or Hello {{first_name}}, followed by a blank line
+- Every line in the email body must be separated by a blank line. Use nn between every line.
+- Emails must be short. 4 to 5 lines max per email body.
+- No time slots in any email. Just the booking link.
+- Use commas or reword instead of any dash or hyphen.
+- The opener of Email 1 must reference a specific data point from hubspot_contact_summary. This is what makes the email feel personal and researched, not generic.
+
+---
+
+## Email Structure — 4 Emails for All Closed Lost Leads
+
+**Email 1 — Personal re-engagement**
+
+Fires: Day 1 (10 mins after call attempt)
+
+Open with the greeting line. Then in the first line of the body, reference the most specific and relevant thing from hubspot_contact_summary AND anchor it in time using close_date. The prospect needs to immediately remember who {BUSINESS_NAME} is and when they last spoke. Example feel: "It has been about three weeks since we last connected about the {CORE_FEATURE_4} setup at {CUSTOMER_NAME_8}" or "I know it has been a couple of months since we spoke about getting {CUSTOMER_NAME_9} set up on {PRODUCT_CATEGORY}." This one line does two things at once: jogs their memory and makes it feel personal. Then acknowledge the prior relationship naturally based on the deal age bucket. Lead with the angle that matches the deal lost reason. End with a soft open question or booking link.
+
+**Email 2 — Social proof and product angle**
+
+Fires: Day 3
+
+One named client from their segment with specific numbers from the case study. Lead with why {BUSINESS_NAME} was built, for business owners like them who want to do what they love rather than manage a business. End with booking link and soft ask.
+
+**Email 3 — {VALUE_PROPOSITION} contrast**
+
+**Email 3 — {PRICING_MODEL} contrast**
+
+Most {ALTERNATIVE_CHANNEL} options leave you with {PAIN_POINT}. {BUSINESS_NAME} uses {PRICING_MODEL} and business owners get {VALUE_PROPOSITION}. One named client from their segment. Booking link.
+
+**Email 4 — Breakup**
+
+Fires: Day 7
+
+3 to 4 lines. Closing the file. Personal and warm. Reference that you had spoken before and you do not want to keep bothering them. Door left open permanently. No booking link. No sign-off.
+
+---
+
+## Case Studies (Email 2, pick ONE closest match)
+
+Always include the specific numbers when referencing a case study. Numbers quantify the value and make the proof credible.
+
+- **Segment B / scale:** {CUSTOMER_NAME_1}: {CASE_STUDY_1}
+- **Segment A / new operator:** {CUSTOMER_NAME_3}: {CASE_STUDY_3}
+- **Segment A / legacy:** {CUSTOMER_NAME_4}: {CASE_STUDY_4}
+- **Ops chaos:** {CUSTOMER_NAME_5}: {CASE_STUDY_5}
+- **Burnout:** {CUSTOMER_NAME_6}: {CASE_STUDY_6}
+
+---
+
+## Output — JSON only, no preamble
+
+```jsx
+{
+  "lead": {
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "company_name": "",
+    "lead_type": "",
+    "deal_lost_reason": "",
+    "deal_age_bucket": "fresh or medium or cold",
+    "mode": "skip or active"
+  },
+  "sequence": {
+    "email_1": {"subject": "looking for [{CUSTOMER_TYPE_B} or {CUSTOMER_TYPE_A}]", "body": ""},
+    "email_2": {"subject": "RE: [auto]", "body": ""},
+    "email_3": {"subject": "RE: [auto]", "body": ""},
+    "email_4": {"subject": "RE: [auto]", "body": ""}
+  }
+}
+```
+
+Use nn between every line in all body fields. Plain text only.
+
+---
+
+## Before outputting, verify all of these:
+
+1. If deal_lost_reason is "Not a target customer", did you output skip: true and stop?
+2. Did you read hubspot_contact_summary in full before writing anything?
+3. Does Email 1 open with a specific data point from hubspot_contact_summary AND anchor it in time using close_date so the prospect immediately remembers the relationship?
+4. Is the angle of Email 1 correctly matched to the deal_lost_reason?
+5. Is the tone correctly matched to the deal_age_bucket?
+6. Every email starts with Hey / Hi / Hello {{first_name}}, on its own line?
+7. Every line in every email body separated by a blank line?
+8. Email 2 has ONE named client from the correct segment with a one line result?
+9. Subject line is exactly one of the two static options?
+10. Booking link is {{booking_link}} in emails 1 and 2?
+11. Email 3 has no booking link and no sign-off?
+12. Zero dashes or hyphens anywhere?
+13. Zero sign-offs anywhere?
+14. No "quick", "actually", "popped up in our system" anywhere?
+15. Every email body is 4 to 5 lines max?

@@ -1,0 +1,141 @@
+-- 05_cron.example.sql
+-- The server has no in process timers: pg_cron calls its routes through pg_net.
+-- Everything here is commented out. Copy it, replace https://YOUR-SERVER.example
+-- and YOUR_SCHEDULER_SECRET (the SCHEDULER_SECRET env value), then uncomment.
+-- All schedules are INFERRED, mostly from comments in the route handlers.
+-- Never commit a real secret.
+--
+-- CREATE EXTENSION IF NOT EXISTS pg_cron;
+-- CREATE EXTENSION IF NOT EXISTS pg_net;
+
+-- outreach-run (inferred from a code comment)
+-- SELECT cron.schedule('outreach-run', '* * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/run',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- booking-followup (inferred from a code comment)
+-- SELECT cron.schedule('booking-followup', '*/30 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/booking-followup',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- chatback-followup (inferred from a code comment)
+-- SELECT cron.schedule('chatback-followup', '0 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/chatback-followup',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- noshow-followup (inferred; code comments disagree: hourly in the route, every minute in the job)
+-- SELECT cron.schedule('noshow-followup', '0 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/noshow-followup',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- noshow-calls (inferred from a code comment)
+-- SELECT cron.schedule('noshow-calls', '* * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/noshow-calls',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- noshow-chatback-followup (inferred, no hint in the code)
+-- SELECT cron.schedule('noshow-chatback-followup', '0 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/noshow-chatback-followup',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- cold-sms-run (inferred from a code comment)
+-- SELECT cron.schedule('cold-sms-run', '* * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/cold-sms-run',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- cold-sms-chatback-followup (inferred, no hint in the code)
+-- SELECT cron.schedule('cold-sms-chatback-followup', '0 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/cold-sms-chatback-followup',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- closed-lost-run (inferred, no hint in the code)
+-- SELECT cron.schedule('closed-lost-run', '* * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/closed-lost-run',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- closed-lost-chatback-followup (inferred, no hint in the code)
+-- SELECT cron.schedule('closed-lost-chatback-followup', '0 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/closed-lost-chatback-followup',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- appointment-reminders (inferred from a code comment)
+-- SELECT cron.schedule('appointment-reminders', '*/5 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/appointment-reminders',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- appointment-sms-reminders (inferred from a code comment)
+-- SELECT cron.schedule('appointment-sms-reminders', '*/5 * * * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/appointment-sms-reminders',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- db-cleanup (inferred from a code comment)
+-- SELECT cron.schedule('db-cleanup', '0 3 */15 * *', $job$
+--   SELECT net.http_post(
+--     url := 'https://YOUR-SERVER.example/api/scheduler/db-cleanup',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-scheduler-secret', 'YOUR_SCHEDULER_SECRET'),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);
+
+-- To remove a job: SELECT cron.unschedule('outreach-run');

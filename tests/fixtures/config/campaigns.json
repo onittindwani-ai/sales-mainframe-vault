@@ -1,0 +1,97 @@
+{
+  "cold_outreach": {
+    "name": "Cold outreach",
+    "cadence": "9-step",
+    "reason": "a better way to look after the systems at your business",
+    "templates": {
+      "call": {
+        "first": "Hi {first_name}, this is {assistant_name}, an automated assistant for {business_name}. Does {company} book its service visits through another company or platform? If so, would a direct plan be worth 15 minutes?",
+        "follow_up": "Hi {first_name}, it is {assistant_name}, the automated assistant for {business_name}. I am following up on {last_touch} about whether a direct service plan would help {company}. Is now a good time for 2 minutes?"
+      },
+      "text": {
+        "first": "Hi {first_name}, {assistant_name}, an automated assistant for {business_name}. Is {company} still booking service through a middleman? Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, following {last_touch} about whether a direct service plan would help {company}. Which day suits you? {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      },
+      "email": {
+        "first": "Hi {first_name}, I am {assistant_name}, an automated assistant for {business_name}. We help businesses like {company} book service directly. Worth a short call? Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, since {last_touch} I wanted to check in about whether a direct service plan would help {company}. Reply with a day that works, or say if the timing is wrong. {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      }
+    }
+  },
+  "inbound": {
+    "name": "Inbound",
+    "cadence": "21-step",
+    "reason": "your request for a quote",
+    "templates": {
+      "call": {
+        "first": "Hi {first_name}, this is {assistant_name}, an automated assistant for {business_name}. You just asked us for a quote for {company}. Do you have 2 minutes so I can book a visit at a time that suits you?",
+        "follow_up": "Hi {first_name}, it is {assistant_name}, the automated assistant for {business_name}. I am following up on {last_touch} about the quote you asked for. Is now a good time for 2 minutes?"
+      },
+      "text": {
+        "first": "Hi {first_name}, thanks for your request. {assistant_name}, an automated assistant for {business_name}, can book your visit. Which day works? Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, following {last_touch} about the quote you asked for. Which day suits you? {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      },
+      "email": {
+        "first": "Hi {first_name}, you asked {business_name} for a quote for {company}. Reply with a day that works. I am {assistant_name}, an automated assistant. Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, since {last_touch} I wanted to check in about the quote you asked for. Reply with a day that works, or say if the timing is wrong. {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      }
+    }
+  },
+  "reactivation": {
+    "name": "Reactivation",
+    "cadence": "6-step",
+    "reason": "the quote we sent you before",
+    "templates": {
+      "call": {
+        "first": "Hi {first_name}, this is {assistant_name}, an automated assistant for {business_name}. We spoke about a plan for {company} a while back. Has anything changed since then?",
+        "follow_up": "Hi {first_name}, it is {assistant_name}, the automated assistant for {business_name}. I am following up on {last_touch} about the plan we quoted for {company}. Is now a good time for 2 minutes?"
+      },
+      "text": {
+        "first": "Hi {first_name}, {assistant_name}, an automated assistant for {business_name}. Is a service plan for {company} back on your list? Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, following {last_touch} about the plan we quoted for {company}. Which day suits you? {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      },
+      "email": {
+        "first": "Hi {first_name}, you looked at a plan for {company} before. If the timing is better now, reply and I will set up a short visit. {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, since {last_touch} I wanted to check in about the plan we quoted for {company}. Reply with a day that works, or say if the timing is wrong. {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      }
+    }
+  },
+  "no_show": {
+    "name": "No shows",
+    "cadence": "6-step",
+    "reason": "the visit we had booked",
+    "templates": {
+      "call": {
+        "first": "Hi {first_name}, this is {assistant_name}, an automated assistant for {business_name}. We had a visit booked with {company} and missed each other. No problem at all. Shall we find a new time?",
+        "follow_up": "Hi {first_name}, it is {assistant_name}, the automated assistant for {business_name}. I am following up on {last_touch} about finding a new time for the visit. Is now a good time for 2 minutes?"
+      },
+      "text": {
+        "first": "Hi {first_name}, we missed each other for the visit to {company}. Want a new time? {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, following {last_touch} about finding a new time for the visit. Which day suits you? {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      },
+      "email": {
+        "first": "Hi {first_name}, sorry we missed each other. Reply with a day that works and {business_name} will rebook the visit. {assistant_name}, automated assistant. Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, since {last_touch} I wanted to check in about finding a new time for the visit. Reply with a day that works, or say if the timing is wrong. {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      }
+    }
+  },
+  "product_education": {
+    "name": "Product education",
+    "cadence": "education-3-step",
+    "reason": "getting started with your new plan",
+    "templates": {
+      "call": {
+        "first": "Hi {first_name}, this is {assistant_name}, an automated assistant for {business_name}. You signed up for the {business_name} plan for {company}. Is there anything stopping you from booking your first visit?",
+        "follow_up": "Hi {first_name}, it is {assistant_name}, the automated assistant for {business_name}. I am following up on {last_touch} about booking your first visit. Is now a good time for 2 minutes?"
+      },
+      "text": {
+        "first": "Hi {first_name}, {assistant_name} here, an automated assistant for {business_name}. Need a hand booking the first visit for {company}? Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, following {last_touch} about booking your first visit. Which day suits you? {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      },
+      "email": {
+        "first": "Hi {first_name}, welcome to {business_name}. The first step for {company} is booking your first visit. Reply with a day. {assistant_name}, automated assistant. Reply STOP to stop these messages.",
+        "follow_up": "Hi {first_name}, since {last_touch} I wanted to check in about booking your first visit. Reply with a day that works, or say if the timing is wrong. {assistant_name}, automated assistant, {business_name}. Reply STOP to stop these messages."
+      }
+    }
+  }
+}

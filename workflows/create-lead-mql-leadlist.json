@@ -1,0 +1,526 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"name\": \"{{ $('Loop Over Items').item.json['First Name'] }} {{ $('Loop Over Items').item.json['Last Name'] }}\",\n  \"email\": \"{{ $('Loop Over Items').item.json.Email }}\",\n  \"phone\": \"{{ \"+1\" + $('Loop Over Items').item.json['Phone Number'].replace(/\\D/g,'').replace(/^1/,'') }}\",\n  \"leadStatusHubspot\": \"{{ $('Loop Over Items').item.json.leadStatusHubspot }}\",\n  \"marketingContactStatusHubspot\": \"{{ $('Loop Over Items').item.json.contactMarketingStatusHubspot }}\",\n  \"mqlLeadlistRowId\": \"{{ $('Loop Over Items').item.json.id }}\",\n  \"createDateHubspot\": \"{{ $('Loop Over Items').item.json.createDateHubspot }}\"\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "set",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -672,
+        -672
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000002",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        -976,
+        -688
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "manual-outreach-initiating-workflow-trigger-hubspotSalesMqlOutbound-mql-leadlist",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000003",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -1808,
+        -688
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "content": "## Batch limit: set to your own volume",
+        "height": 240,
+        "color": 3
+      },
+      "id": "00000000-0000-0000-0000-000000000005",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1312,
+        -768
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "contact_name",
+              "fieldValue": "={{ $('Webhook2').item.json.body.name }}"
+            },
+            {
+              "fieldId": "phone",
+              "fieldValue": "=+{{ $('Webhook2').item.json.body.phone.replace(/\\D/g, '') }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $('Webhook2').item.json.body.email }}"
+            },
+            {
+              "fieldId": "outreach_status",
+              "fieldValue": "=active"
+            },
+            {
+              "fieldId": "outreach_plan",
+              "fieldValue": "={{ JSON.stringify($('Schedule and Next Outreach at').item.json) }}"
+            },
+            {
+              "fieldId": "next_outreach_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "outreach_lock",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "outreach_plan_generated_at_local",
+              "fieldValue": "={{ $json.generated_at_local }}"
+            },
+            {
+              "fieldId": "next_outreach_json",
+              "fieldValue": "={{ JSON.stringify($('Schedule and Next Outreach at').item.json.next_outreach, null, 2) }}"
+            },
+            {
+              "fieldId": "leadlist_used",
+              "fieldValue": "mql_leadlist"
+            },
+            {
+              "fieldId": "hubspot_contact_vid",
+              "fieldValue": "={{ $('get contact for id').item.json.results[0].id }}"
+            },
+            {
+              "fieldId": "hubspot_contact_url",
+              "fieldValue": "={{ $('get contact for id').item.json.results[0].url }}"
+            },
+            {
+              "fieldId": "type of lead",
+              "fieldValue": "mqlHubspotList"
+            },
+            {
+              "fieldId": "hubspotContactSummary",
+              "fieldValue": "={{ $('custom server contact info').item.json.summary }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000006",
+      "name": "create lead",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -224,
+        -352
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const UTC_OFFSET_HOURS = Number(\"{UTC_OFFSET_HOURS}\");\nfunction getNowLocal() {\n  const now = new Date();\n\n  // Convert local time to UTC, then shift to business local time (UTC offset)\n  const utc = now.getTime() + now.getTimezoneOffset() * 60000;\n  return new Date(utc - UTC_OFFSET_HOURS * 60 * 60000);\n}\n\nfunction addDays(baseDate, days) {\n  const d = new Date(baseDate);\n  d.setDate(d.getDate() + days);\n  return d;\n}\n\nfunction addRandomGapMinutes(date) {\n  const gapMinutes = 10 + Math.floor(Math.random() * 6); // 10–15 mins\n  const d = new Date(date);\n  d.setMinutes(d.getMinutes() + gapMinutes);\n  return d;\n}\n\n// 🔧 HOURS HELPER (USED AT THE END)\nfunction addHours(date, hours) {\n  const d = new Date(date);\n  d.setHours(d.getHours() + hours);\n  return d;\n}\n\n// 🔧 MINUTES HELPER (USED ONLY FOR STEP 1)\nfunction addMinutes(date, minutes) {\n  const d = new Date(date);\n  d.setMinutes(d.getMinutes() + minutes);\n  return d;\n}\n\nconst cadence = {\n  week_1: {\n    day_1: [\"call_1\", \"text_1\"],\n    day_2: [\"email_1\"],\n    day_4: [\"call_2\", \"email_2\"],\n    day_5: [\"text_2\"]\n  },\n  week_2: {\n    day_2: [\"call_3\", \"text_3\"],\n    day_3: [\"email_3\"],\n    day_5: [\"call_4\", \"email_4\"]\n  },\n  week_3: {\n    day_1: [\"text_4\"],\n    day_3: [\"call_5\", \"text_5\"],\n    day_4: [\"email_5\"]\n  },\n  week_4: {\n    day_1: [\"call_6\", \"email_6\"],\n    day_2: [\"text_6\"],\n    day_4: [\"call_7\", \"text_7\"],\n    day_5: [\"email_7\"]\n  }\n};\n\nconst startTimeLocal = getNowLocal();\nlet fullSchedule = [];\nlet stepCounter = 1;\n\nObject.entries(cadence).forEach(([weekKey, days], weekIndex) => {\n  Object.entries(days).forEach(([dayKey, actions]) => {\n    const dayOffset =\n      weekIndex * 7 + (parseInt(dayKey.replace(\"day_\", \"\")) - 1);\n\n    let baseTimestamp = addDays(startTimeLocal, dayOffset);\n\n    actions.forEach((action, index) => {\n      let scheduledTime =\n        index === 0 ? baseTimestamp : addRandomGapMinutes(baseTimestamp);\n\n      fullSchedule.push({\n        step: stepCounter++,\n        action,\n        scheduled_at_local: scheduledTime.toISOString(),\n        week: weekIndex + 1,\n        day: parseInt(dayKey.replace(\"day_\", \"\"))\n      });\n    });\n  });\n});\n\nconst now = getNowLocal();\n\n/**\n * 🔒 FORCE ENTRY POINT\n * next_outreach MUST ALWAYS be step 1\n */\nconst nextOutreach = fullSchedule.find(s => s.step === 1);\n\n/**\n * ⏱️ FINAL ADJUSTMENTS\n * +UTC_OFFSET_HOURS to ALL steps\n * +10 minutes ONLY to step 1\n */\nconst adjustedFullSchedule = fullSchedule.map(s => {\n  let d = new Date(s.scheduled_at_local);\n\n  // add the UTC offset to everything\n  d = addHours(d, UTC_OFFSET_HOURS);\n\n  // add +10 minutes ONLY for step 1\n  if (s.step === 1) {\n    d = addMinutes(d, 10);\n  }\n\n  return {\n    ...s,\n    scheduled_at_local: d.toISOString()\n  };\n});\n\nconst adjustedNextOutreach = adjustedFullSchedule.find(s => s.step === 1);\n\nreturn {\n  generated_at_local: addHours(now, UTC_OFFSET_HOURS).toISOString(),\n  timezone: \"{BUSINESS_TIMEZONE}\",\n  full_schedule: adjustedFullSchedule,\n  next_outreach: adjustedNextOutreach\n};\n"
+      },
+      "id": "00000000-0000-0000-0000-000000000007",
+      "name": "Schedule and Next Outreach at",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -544,
+        -352
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "mql_leadlist",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook2').item.json.body.mqlLeadlistRowId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "added_to_leads_table",
+              "fieldValue": "=true"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "active"
+            },
+            {
+              "fieldId": "hubspotContactSummary",
+              "fieldValue": "={{ $('custom server contact info').item.json.summary }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000008",
+      "name": "update leadlist",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        128,
+        -352
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"phone\",\n          \"operator\": \"CONTAINS_TOKEN\",\n          \"value\": \"{{ $('Webhook2').item.json.body.phone.replace(/\\D/g, '') }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\"firstname\", \"lastname\", \"email\", \"phone\", \"call_transcript\"],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000009",
+      "name": "get contact for id",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -1184,
+        -352
+      ],
+      "executeOnce": true,
+      "typeVersion": 4.2,
+      "alwaysOutputData": false,
+      "credentials": {
+        "hubspotAppToken": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000010",
+      "name": "Execution Data",
+      "type": "n8n-nodes-base.executionData",
+      "position": [
+        -1520,
+        -688
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "start-call-sending-mql-leadlist-hubspotSalesMqlOutbound",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000011",
+      "name": "Webhook2",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -1808,
+        -352
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000013",
+      "name": "Execution Data1",
+      "type": "n8n-nodes-base.executionData",
+      "position": [
+        -1520,
+        -352
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "id": "00000000-0000-0000-0000-000000000014",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        -32,
+        -672
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/start-call-sending-mql-leadlist-hubspotSalesMqlOutbound",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json, null, 2) }}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000016",
+      "name": "send to actual lead creation flow",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -320,
+        -672
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "url": "=https://YOUR-PROJECT.supabase.co/rest/v1/mql_leadlist?select=*&status=eq.draft&Email=not.is.null&Email=not.eq.&Phone%20Number=not.is.null&Phone%20Number=not.eq.&added_to_leads_table=eq.false&limit=300",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"apikey\": \"YOUR_SECRET\",\n  \"Authorization\": \"Bearer YOUR_SECRET\",\n  \"Content-Type\": \"application/json\"\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000017",
+      "name": "get leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -1248,
+        -688
+      ],
+      "typeVersion": 4.3
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/manual-outreach-initiating-workflow-trigger-hubspotSalesMqlOutbound-mql-leadlist",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000018",
+      "name": "start adding",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -1552,
+        -960
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {},
+      "id": "00000000-0000-0000-0000-000000000019",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        -1808,
+        -960
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://history.example.com/api/contact-info",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('get contact for id').item.json.results[0].id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000020",
+      "name": "custom server contact info",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -848,
+        -352
+      ],
+      "typeVersion": 4.4
+    }
+  ],
+  "connections": {
+    "set": {
+      "main": [
+        [
+          {
+            "node": "send to actual lead creation flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execution Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create lead": {
+      "main": [
+        [
+          {
+            "node": "update leadlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule and Next Outreach at": {
+      "main": [
+        [
+          {
+            "node": "create lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get contact for id": {
+      "main": [
+        [
+          {
+            "node": "custom server contact info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data": {
+      "main": [
+        [
+          {
+            "node": "get leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook2": {
+      "main": [
+        [
+          {
+            "node": "Execution Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data1": {
+      "main": [
+        [
+          {
+            "node": "get contact for id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        []
+      ]
+    },
+    "send to actual lead creation flow": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get leads": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        []
+      ]
+    },
+    "custom server contact info": {
+      "main": [
+        [
+          {
+            "node": "Schedule and Next Outreach at",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

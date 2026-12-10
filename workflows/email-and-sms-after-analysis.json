@@ -1,0 +1,2185 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"campaign\": \"0000000-0000-0000-0000-000000000102\",\n  \"email\": \"{{ $('Webhook').item.json.body.webhook_body.call.requestContext.email }}\",\n  \"website\": \"{{ $('Webhook').item.json.body.webhook_body.call.requestContext.website || \"Not Provided\" }}\",\n  \"phone\": \"{{ $('get lead3').item.json.phone }}\",\n  \"lt_interest_status\": 1,\n  \"pl_value_lead\": \"High\",\n  \"skip_if_in_workspace\": false,\n  \"skip_if_in_campaign\": true,\n  \"skip_if_in_list\": true,\n  \"verify_leads_for_lead_finder\": false,\n  \"verify_leads_on_import\": false,\n  \"custom_variables\": {\n    \"company_name\": \"{{ $('Webhook').item.json.body.webhook_body.call.requestContext.company_name }}\",\n    \"location\": \"{{ $('get lead3').item.json.exactLocationToUseForSms }}\",\n    \"price\": \"{{ $('get lead3').item.json.priceToUseForSms }}\",\n    \"first_name\": \"{{ $('Webhook').first().json.body.webhook_body.call.requestContext.first_name }}\",\n    \"full_name\": \"{{ $('Webhook').first().json.body.webhook_body.call.requestContext.full_name }}\",\n    \"range\": \"{PRICE}\"\n }\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000103",
+      "name": "instantly - add leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        11248,
+        608
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "00000000-0000-0000-0000-000000000104",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "leftValue": "={{ [\"first\",\"second\",\"third\",\"fourth\",\"fifth\",\"sixth\",\"seventh\"].includes(($json.last_message_replied_to || \"\").toLowerCase()) }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000105",
+      "name": "Filter",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        6608,
+        608
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000106",
+              "name": "sms_1_version_1",
+              "type": "string",
+              "value": "={{ $json.sms_1_version_1 }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000107",
+              "name": "sms_1_version_2",
+              "type": "string",
+              "value": "={{ $json.sms_1_version_2 }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000108",
+              "name": "sms_2",
+              "type": "string",
+              "value": "={{ $json.sms_2 }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000109",
+              "name": "sms_3",
+              "type": "string",
+              "value": "={{ $json.sms_3 }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000110",
+              "name": "sms_4",
+              "type": "string",
+              "value": "={{ $json.sms_4 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000111",
+      "name": "final values3",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        864,
+        560
+      ],
+      "typeVersion": 3.4,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_sequence_started",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "Email Sequence Started"
+            },
+            {
+              "fieldId": "instantly_lead_id",
+              "fieldValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000112",
+      "name": "update data in leads table4",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        11568,
+        608
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "retell-analysis-email-sms-ultravoxCallSendingFlows",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000113",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -256,
+        560
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "sms_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000115",
+      "name": "get sms analytics3",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1488,
+        560
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000116",
+              "name": "lead_id",
+              "type": "string",
+              "value": "={{ $('Webhook').item.json.body.webhook_body.call.requestContext.lead_row_id }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000117",
+              "name": "conversation_id",
+              "type": "string",
+              "value": "={{ $('get conversation').item.json.id }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000118",
+              "name": "sms_analytics_id",
+              "type": "string",
+              "value": "={{ $('set sms analytics id').item.json.id }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000119",
+              "name": "email_analytics_id",
+              "type": "string",
+              "value": "={{ $('set email analytics id').item.json.id }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000120",
+              "name": "call_analytics_id",
+              "type": "string",
+              "value": "={{ $('set call analytics id').item.json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000121",
+      "name": "set ids",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        4640,
+        608
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000122",
+      "name": "get email analytics",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        2432,
+        576
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "call_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000123",
+      "name": "get call analytics",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        3504,
+        592
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000124",
+      "name": "get lead1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        6320,
+        608
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000125",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000126",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "does not exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000127",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        1728,
+        560
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "tableId": "sms_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000128",
+      "name": "create sms analytics",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1936,
+        688
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000129",
+              "name": "id",
+              "type": "string",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000130",
+      "name": "set sms analytics id",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        2160,
+        576
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000125",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000126",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "does not exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000131",
+      "name": "Switch1",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        2656,
+        576
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "tableId": "email_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000132",
+      "name": "create email analytics",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        2912,
+        736
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000129",
+              "name": "id",
+              "type": "string",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000133",
+      "name": "set email analytics id",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        3200,
+        592
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000125",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000126",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "does not exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000134",
+      "name": "Switch2",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        3744,
+        592
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "tableId": "call_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000135",
+      "name": "create call analytics",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        4000,
+        736
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000129",
+              "name": "id",
+              "type": "string",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000136",
+      "name": "set call analytics id",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        4288,
+        608
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.webhook_body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000137",
+      "name": "get lead3",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        336,
+        560
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": false,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.webhook_body.call.requestContext.conversations_row_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000138",
+      "name": "get conversation",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1152,
+        560
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000139",
+      "name": "Execution Data",
+      "type": "n8n-nodes-base.executionData",
+      "position": [
+        32,
+        560
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get lead3').item.json.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "=Email Sequence Started"
+              },
+              {
+                "property": "email_sequence_started",
+                "value": "true"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000140",
+      "name": "update contact status",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        11920,
+        608
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {}
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000141",
+              "name": "sms",
+              "type": "string",
+              "value": "={{ Number($('get leadlist row').item.json.SmsOneVersionToUse) === 1 \n  ? $('final values3').item.json.sms_1_version_1 \n  : $('final values3').item.json.sms_1_version_2 }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000142",
+              "name": "messages_content",
+              "type": "string",
+              "value": "={{ $json.all_messages_combined }}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000143",
+              "name": "last_message",
+              "type": "string",
+              "value": "={{ $json.last_message }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000144",
+      "name": "set sms",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        5504,
+        608
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decide which SMS version to use (same logic as your expression)\nconst smsVersionToUse = Number($('get leadlist row').item.json.SmsOneVersionToUse);\n\n// Dynamically pick the correct field from \"final values3\"\nconst raw = smsVersionToUse === 1\n  ? $('final values3').item.json.sms_1_version_1\n  : $('final values3').item.json.sms_1_version_2;\n\n// Parse the JSON string into an object\nconst messagesObj = JSON.parse(raw);\n\n// Extract all message values in correct order\nconst keys = Object.keys(messagesObj).sort(); // ensures message_1, message_2, ...\nconst allMessages = keys.map(k => messagesObj[k]);\n\n// Last message = last item in sorted list\nconst lastMessage = allMessages[allMessages.length - 1];\n\n// Join all messages with TWO line breaks\nconst combinedMessages = allMessages.join(\"\\n\\n\");\n\n// Return as new output item\nreturn [\n  {\n    json: {\n      last_message: lastMessage,\n      all_messages_combined: combinedMessages\n    }\n  }\n];"
+      },
+      "id": "00000000-0000-0000-0000-000000000145",
+      "name": "extract last message and messages content",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        5216,
+        608
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "sms_messages_sent",
+              "fieldValue": "=1"
+            },
+            {
+              "fieldId": "last_sms_sent",
+              "fieldValue": "={{ $('extract last message and messages content1').item.json.last_message }}"
+            },
+            {
+              "fieldId": "last_sms_sent_number",
+              "fieldValue": "1"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "SMS Sequence Started"
+            },
+            {
+              "fieldId": "sms_variation_used",
+              "fieldValue": "=Variation {{ $('output 1 or 2').item.json.result }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000146",
+      "name": "update data in leads table1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        9344,
+        64
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.conversation_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "first_message_sent",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "all_messages_content",
+              "fieldValue": "=Sent:\n\n{{ $('extract last message and messages content1').item.json.all_messages_combined }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000147",
+      "name": "update messages content2",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        9072,
+        64
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.webhook_body.call.retell_llm_dynamic_variables.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "first_sms_sent",
+                "value": "true"
+              },
+              {
+                "property": "all_sms_history",
+                "value": "=Sent:\n\n{{ $('extract last message and messages content1').item.json.all_messages_combined }}"
+              },
+              {
+                "property": "contact_status",
+                "value": "SMS Sequence Started"
+              },
+              {
+                "property": "last_sms_sent_text",
+                "value": "={{ $('extract last message and messages content1').item.json.last_message }}"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000148",
+      "name": "update contact conversation and status2",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        9664,
+        64
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {}
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "00000000-0000-0000-0000-000000000104",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "leftValue": "={{ [\"second\",\"third\",\"fourth\",\"fifth\",\"sixth\",\"seventh\"].includes(($json.last_message_replied_to || \"\").toLowerCase()) }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000149",
+      "name": "Filter2",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        7888,
+        608
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000150",
+      "name": "get lead5",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        7616,
+        608
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "00000000-0000-0000-0000-000000000104",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "leftValue": "={{ [\"third\",\"fourth\",\"fifth\",\"sixth\",\"seventh\"].includes(($json.last_message_replied_to || \"\").toLowerCase()) }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000151",
+      "name": "Filter3",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        9088,
+        608
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000152",
+      "name": "get lead7",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        8816,
+        608
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "days"
+      },
+      "id": "00000000-0000-0000-0000-000000000153",
+      "name": "Wait 1 day",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        6048,
+        608
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sms-1",
+              "name": "sms_1_version_1",
+              "type": "string",
+              "value": "={\n  \"message_1\": \"hey {{ $('Webhook').first().json.body.webhook_body.call.requestContext.first_name }}, came across {{ $('get lead3').item.json.company_name }} through {ALTERNATIVE_CHANNEL} while looking in {{ $('get lead3').item.json.exactLocationToUseForSms }}\",\n  \"message_2\": \"if your {SERVICE}s are around {PRICE}, you're probably dealing with {PAIN_POINT}, is that wrong?\",\n  \"message_3\": \"we’ve been helping {CUSTOMER_TYPE}s get {VALUE_PROPOSITION} through our {OFFER_CHANNEL}\",\n  \"message_4\": \"Would it make sense if I sent over some more info?\"\n}"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000155",
+              "name": "sms_1_version_2",
+              "type": "string",
+              "value": "={\n  \"message_1\": \"hey {{ $('Webhook').first().json.body.webhook_body.call.requestContext.first_name }}, came across {{ $('get lead3').item.json.company_name }} through {ALTERNATIVE_CHANNEL} while looking in {{ $('get lead3').item.json.exactLocationToUseForSms }}\",\n  \"message_2\": \"at {PRICE} per {SERVICE}, wondering how much {PAIN_POINT} costs you every month\",\n  \"message_3\": \"there’s a way some {CUSTOMER_TYPE}s are avoiding that now with a new {OFFER_CHANNEL}\",\n  \"message_4\": \"happy to share if you're curious\"\n}"
+            },
+            {
+              "id": "sms-2",
+              "name": "sms_2",
+              "type": "string",
+              "value": "={\n  \"message_1\": \"{{ $('Webhook').first().json.body.webhook_body.call.requestContext.first_name }}, Let me know if you had the chance to look at my last message?\"\n}"
+            },
+            {
+              "id": "sms-3",
+              "name": "sms_3",
+              "type": "string",
+              "value": "={\n  \"message_1\": \"If it's helpful, I can walk you through how it works sometime.\",\n  \"message_2\": \"Usually it only takes about 10 minutes.\"\n}"
+            },
+            {
+              "id": "sms-4",
+              "name": "sms_4",
+              "type": "string",
+              "value": "={\n  \"message_1\": \"I get that {{ $('Webhook').first().json.body.webhook_body.call.requestContext.first_name }}, either you might not be getting these messages or maybe now isn’t the best time for this conversation.\",\n  \"message_2\": \"But if solving {PAIN_POINT} and getting {VALUE_PROPOSITION} (which can add up to {PRICE_AT_STAKE} in busy months) sounds helpful, just let me know.\"\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000156",
+      "name": "sms",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        592,
+        560
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "content": "## send to sms sending flow",
+        "height": 384,
+        "color": 4
+      },
+      "id": "00000000-0000-0000-0000-000000000157",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        5648,
+        464
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/leadlist2-send-initial-sms",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sms",
+              "value": "={{ Number($('get leadlist row').item.json.SmsOneVersionToUse) === 1 \n  ? $('final values3').item.json.sms_1_version_1 \n  : $('final values3').item.json.sms_1_version_2 }}"
+            },
+            {
+              "name": "lead_id",
+              "value": "={{ $('set ids').item.json.lead_id }}"
+            },
+            {
+              "name": "last_sms_sent_number",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000158",
+      "name": "send to sms sending flow",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        5728,
+        608
+      ],
+      "typeVersion": 4.3
+    },
+    {
+      "parameters": {
+        "content": "## send to sms sending flow",
+        "height": 384,
+        "color": 4
+      },
+      "id": "00000000-0000-0000-0000-000000000159",
+      "name": "Sticky Note7",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        6848,
+        464
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/leadlist2-send-initial-sms",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sms",
+              "value": "={{ $('sms').item.json.sms_2 }}"
+            },
+            {
+              "name": "lead_id",
+              "value": "={{ $('set ids').item.json.lead_id }}"
+            },
+            {
+              "name": "last_sms_sent_number",
+              "value": "2"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000160",
+      "name": "send to sms sending flow1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        6912,
+        608
+      ],
+      "typeVersion": 4.3
+    },
+    {
+      "parameters": {
+        "content": "## send to sms sending flow",
+        "height": 384,
+        "color": 4
+      },
+      "id": "00000000-0000-0000-0000-000000000161",
+      "name": "Sticky Note8",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8160,
+        464
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/leadlist2-send-initial-sms",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sms",
+              "value": "={{ $('sms').item.json.sms_3 }}"
+            },
+            {
+              "name": "lead_id",
+              "value": "={{ $('set ids').item.json.lead_id }}"
+            },
+            {
+              "name": "last_sms_sent_number",
+              "value": "3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000162",
+      "name": "send to sms sending flow2",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        8224,
+        608
+      ],
+      "typeVersion": 4.3
+    },
+    {
+      "parameters": {
+        "content": "## send to sms sending flow",
+        "height": 384,
+        "color": 4
+      },
+      "id": "00000000-0000-0000-0000-000000000163",
+      "name": "Sticky Note9",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        9312,
+        464
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/leadlist2-send-initial-sms",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sms",
+              "value": "={{ $('sms').item.json.sms_4 }}"
+            },
+            {
+              "name": "lead_id",
+              "value": "={{ $('set ids').item.json.lead_id }}"
+            },
+            {
+              "name": "last_sms_sent_number",
+              "value": "4"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000164",
+      "name": "send to sms sending flow3",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        9376,
+        608
+      ],
+      "typeVersion": 4.3
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "00000000-0000-0000-0000-000000000104",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "leftValue": "={{ [\"fourth\",\"fifth\",\"sixth\",\"seventh\"].includes(($json.last_message_replied_to || \"\").toLowerCase()) }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000165",
+      "name": "Filter6",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        10336,
+        608
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000166",
+      "name": "get lead10",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        10016,
+        608
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "days"
+      },
+      "id": "00000000-0000-0000-0000-000000000167",
+      "name": "Wait 2 days",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        7296,
+        608
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "days"
+      },
+      "id": "00000000-0000-0000-0000-000000000168",
+      "name": "Wait 3 days",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        8496,
+        608
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "url": "https://verify.example.com/api/validate",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $('get lead3').item.json.email }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000169",
+      "name": "email verifier",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        10624,
+        608
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000170",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $('email verifier').item.json.status }}",
+                    "rightValue": "valid"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "valid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000171",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    },
+                    "leftValue": "={{ $('email verifier').item.json.status }}",
+                    "rightValue": "valid"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "not valid"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000172",
+      "name": "Switch3",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        10912,
+        608
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set ids').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_sequence_started",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "Email Invalid - Sequence Not Started"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000173",
+      "name": "update data in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        11248,
+        880
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get lead3').item.json.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "=Email Invalid - Sequence Not Started"
+              },
+              {
+                "property": "email_sequence_started",
+                "value": "false"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000174",
+      "name": "update contact status1",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        11584,
+        880
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {}
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leadlist_6_segment_a",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Email",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead3').item.json.email }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000175",
+      "name": "get leadlist row",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        4928,
+        608
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": false,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "days"
+      },
+      "id": "00000000-0000-0000-0000-000000000176",
+      "name": "Wait 2 days1",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        9712,
+        608
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "content": "# THIS WORKFLOW WAS TRIGGERED PREVIOUSLY BY OUR CALL ANALYSIS WORKFLOW, WHENEVER SOMEONE DID NOT PICKUP THE SECOND CALL SENT TO THEM OR THE SECOND CALL SENT TO THEM DURING THE INITIAL OUTREACH SEQUENCES, THE SECOND CALL ALSO WENT TO VOICEMAIL, THEN THE CALL ANALYSIS WOULD TRIGGER THIS EXACT WORKFLOW TO THEN TRIGGER THE SMS AND EMAIL SENDING SEQUENCES:",
+        "height": 320,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        64
+      ],
+      "name": "Workflow overview",
+      "id": "workflow-overview-note"
+    }
+  ],
+  "connections": {
+    "instantly - add leads": {
+      "main": [
+        [
+          {
+            "node": "update data in leads table4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "send to sms sending flow1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "final values3": {
+      "main": [
+        [
+          {
+            "node": "get conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update data in leads table4": {
+      "main": [
+        [
+          {
+            "node": "update contact status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execution Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get sms analytics3": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set ids": {
+      "main": [
+        [
+          {
+            "node": "get leadlist row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get call analytics": {
+      "main": [
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead1": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "set sms analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create sms analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create sms analytics": {
+      "main": [
+        [
+          {
+            "node": "set sms analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set sms analytics id": {
+      "main": [
+        [
+          {
+            "node": "get email analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "set email analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create email analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create email analytics": {
+      "main": [
+        [
+          {
+            "node": "set email analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set email analytics id": {
+      "main": [
+        [
+          {
+            "node": "get call analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "set call analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create call analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create call analytics": {
+      "main": [
+        [
+          {
+            "node": "set call analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set call analytics id": {
+      "main": [
+        [
+          {
+            "node": "set ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead3": {
+      "main": [
+        [
+          {
+            "node": "sms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversation": {
+      "main": [
+        [
+          {
+            "node": "get sms analytics3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data": {
+      "main": [
+        [
+          {
+            "node": "get lead3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set sms": {
+      "main": [
+        [
+          {
+            "node": "send to sms sending flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extract last message and messages content": {
+      "main": [
+        [
+          {
+            "node": "set sms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update data in leads table1": {
+      "main": [
+        [
+          {
+            "node": "update contact conversation and status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update messages content2": {
+      "main": [
+        [
+          {
+            "node": "update data in leads table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter2": {
+      "main": [
+        [
+          {
+            "node": "send to sms sending flow2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead5": {
+      "main": [
+        [
+          {
+            "node": "Filter2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter3": {
+      "main": [
+        [
+          {
+            "node": "send to sms sending flow3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead7": {
+      "main": [
+        [
+          {
+            "node": "Filter3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1 day": {
+      "main": [
+        [
+          {
+            "node": "get lead1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sms": {
+      "main": [
+        [
+          {
+            "node": "final values3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send to sms sending flow": {
+      "main": [
+        [
+          {
+            "node": "Wait 1 day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send to sms sending flow1": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send to sms sending flow2": {
+      "main": [
+        [
+          {
+            "node": "Wait 3 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send to sms sending flow3": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 days1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter6": {
+      "main": [
+        [
+          {
+            "node": "email verifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead10": {
+      "main": [
+        [
+          {
+            "node": "Filter6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 days": {
+      "main": [
+        [
+          {
+            "node": "get lead5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3 days": {
+      "main": [
+        [
+          {
+            "node": "get lead7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "email verifier": {
+      "main": [
+        [
+          {
+            "node": "Switch3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch3": {
+      "main": [
+        [
+          {
+            "node": "instantly - add leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update data in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update data in leads table": {
+      "main": [
+        [
+          {
+            "node": "update contact status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get leadlist row": {
+      "main": [
+        [
+          {
+            "node": "extract last message and messages content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 days1": {
+      "main": [
+        [
+          {
+            "node": "get lead10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

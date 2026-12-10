@@ -1,0 +1,282 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hubspot-contact-updated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -320,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000284",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000286",
+              "name": "contact_phone_number",
+              "value": "={{ \"+\" + $('Webhook').item.json.body.phone.replace(/\\D/g, '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000287",
+      "name": "set"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"phone\",\n          \"operator\": \"CONTAINS_TOKEN\",\n          \"value\": \"{{ $('Webhook').item.json.body.phone }}\"\n        }\n      ]\n    }\n  ],\n  \"limit\": 1,\n  \"associations\": [\"companies\", \"deals\", \"tickets\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        304,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000288",
+      "name": "get contact - with associations",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "hubspotAppToken": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "hubspot_contact_vid",
+              "keyValue": "={{ $('get contact - with associations').item.json.results[0].id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        576,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000289",
+      "name": "get lead",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const UTC_OFFSET_HOURS = Number(\"{UTC_OFFSET_HOURS}\");\n// n8n Code Node\n// Output: ONE ITEM PER ACTION (flat structure)\n// Business timezone, skip weekends, 10-Step Plan (5 Call, 5 SMS)\n\nconst TIMEZONE = \"{BUSINESS_TIMEZONE}\";\n\nconst CADENCE = [\n  { day: 1, actions: [{ type: \"call\", hour: 10, minute: 4 }] },  // Step 1\n  { day: 2, actions: [{ type: \"sms\", hour: 11, minute: 32 }] },  // Step 2\n  { day: 3, actions: [{ type: \"call\", hour: 11, minute: 23 }] },  // Step 3\n  {\n    day: 4,\n    actions: [\n      { type: \"sms\", hour: 11, minute: 18 },                    // Step 4\n      { type: \"call\", hour: 13, minute: 8 }                     // Step 5\n    ]\n  },\n  {\n    day: 5,\n    actions: [\n      { type: \"call\", hour: 12, minute: 9 },                    // Step 6\n      { type: \"sms\", hour: 13, minute: 38 }                    // Step 7\n    ]\n  },\n  {\n    day: 6,\n    actions: [\n      { type: \"call\", hour: 10, minute: 45 },                   // Step 8\n      { type: \"sms\", hour: 11, minute: 0 }                      // Step 9\n    ]\n  },\n  { day: 7, actions: [{ type: \"sms\", hour: 14, minute: 15 }] }   // Step 10\n];\n\n\n// ---------- Helpers (Timezone Safe) ----------\n\nfunction getLocalDateParts(date = new Date()) {\n  const parts = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: TIMEZONE,\n    year: \"numeric\",\n    month: \"numeric\",\n    day: \"numeric\"\n  }).formatToParts(date);\n\n  const obj = {};\n  parts.forEach(p => {\n    if (p.type !== \"literal\") obj[p.type] = p.value;\n  });\n\n  return {\n    year: Number(obj.year),\n    month: Number(obj.month),\n    day: Number(obj.day)\n  };\n}\n\n\nfunction isWeekend(year, month, day) {\n  const test = new Date(Date.UTC(year, month - 1, day, 12));\n  const weekday = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: TIMEZONE,\n    weekday: \"short\"\n  }).format(test);\n  return weekday === \"Sat\" || weekday === \"Sun\";\n}\n\n\nfunction addDays(year, month, day, add) {\n  const d = new Date(Date.UTC(year, month - 1, day + add));\n  return {\n    year: d.getUTCFullYear(),\n    month: d.getUTCMonth() + 1,\n    day: d.getUTCDate()\n  };\n}\n\n\nfunction getNextWorkingDay(year, month, day) {\n  let next = addDays(year, month, day, 1);\n  while (isWeekend(next.year, next.month, next.day)) {\n    next = addDays(next.year, next.month, next.day, 1);\n  }\n  return next;\n}\n\n\nfunction localToUTC(year, month, day, hour, minute) {\n  const approx = new Date(Date.UTC(year, month - 1, day, hour + Number(\"{UTC_OFFSET_HOURS}\"), minute));\n  const businessLocal = new Date(\n    approx.toLocaleString(\"en-US\", { timeZone: TIMEZONE })\n  );\n  const diff = businessLocal.getTime() - approx.getTime();\n  return new Date(approx.getTime() - diff);\n}\n\n\nfunction pad(n) {\n  return n.toString().padStart(2, \"0\");\n}\n\nfunction readableLocal(date) {\n  return date.toLocaleString(\"en-US\", {\n    timeZone: TIMEZONE,\n    weekday: \"long\",\n    year: \"numeric\",\n    month: \"long\",\n    day: \"numeric\",\n    hour: \"numeric\",\n    minute: \"2-digit\",\n    second: \"2-digit\",\n    hour12: true\n  });\n}\n\nfunction utcNoMs(date) {\n  return date.toISOString().replace(/\\.\\d{3}Z$/, \"Z\");\n}\n\n\n\n// ---------- Main ----------\n\nconst today = getLocalDateParts();\n\nlet currentDay = getNextWorkingDay(\n  today.year,\n  today.month,\n  today.day\n);\n\n\nconst output = [];\nlet stepCounter = 1;\n\nfor (const cadenceDay of CADENCE) {\n  const localDateString =\n    `${currentDay.year}-${pad(currentDay.month)}-${pad(currentDay.day)}`;\n\n  for (const action of cadenceDay.actions) {\n    const utcDate = localToUTC(\n      currentDay.year,\n      currentDay.month,\n      currentDay.day,\n      action.hour,\n      action.minute\n    );\n\n    output.push({\n      json: {\n        step_number: stepCounter++, \n        day_number: cadenceDay.day,\n        local_date: localDateString,\n        action_type: action.type,\n        local_time: `${pad(action.hour)}:${pad(action.minute)}`,\n        readable_local: readableLocal(utcDate),\n        unix_timestamp_ms: utcDate.getTime(),\n        timestamptz: utcDate.toISOString(),\n        utc_iso_with_ms: utcDate.toISOString(),\n        utc_iso_without_ms: utcNoMs(utcDate)\n      }\n    });\n  }\n\n  // move to next weekday for the NEXT day in cadence\n  do {\n    currentDay = addDays(\n      currentDay.year,\n      currentDay.month,\n      currentDay.day,\n      1\n    );\n  }\n  while (isWeekend(currentDay.year, currentDay.month, currentDay.day));\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000290",
+      "name": "create no show follow up plan",
+      "executeOnce": true,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000291",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Appointment No Show - Follow Ups Started"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000292",
+      "name": "update lead status",
+      "credentials": {
+        "supabaseApi": {}
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "no_show_followups",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_id",
+              "fieldValue": "={{ $('get lead').first().json.id }}"
+            },
+            {
+              "fieldId": "conversation_id",
+              "fieldValue": "={{ $('get lead').first().json.conversation }}"
+            },
+            {
+              "fieldId": "no_show_followup_main_plan",
+              "fieldValue": "={{ JSON.stringify($('Aggregate').item.json.data, null, 2) }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        -32
+      ],
+      "id": "00000000-0000-0000-0000-000000000293",
+      "name": "create row in no show followup plan table",
+      "credentials": {
+        "supabaseApi": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set": {
+      "main": [
+        [
+          {
+            "node": "get contact - with associations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get contact - with associations": {
+      "main": [
+        [
+          {
+            "node": "get lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead": {
+      "main": [
+        [
+          {
+            "node": "create no show follow up plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create no show follow up plan": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "update lead status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update lead status": {
+      "main": [
+        [
+          {
+            "node": "create row in no show followup plan table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create row in no show followup plan table": {
+      "main": [
+        []
+      ]
+    }
+  }
+}

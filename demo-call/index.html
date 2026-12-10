@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{BUSINESS_NAME} Demo</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon.png">
+    <link rel="shortcut icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" type="image/png" href="/favicon.png">
+    <link rel="icon" type="image/png" href="/public/favicon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        // Completely silence ALL console output including browser network errors
+        (function() {
+            const noop = function() {};
+            
+            // Override all console methods
+            console.log = noop;
+            console.warn = noop;
+            console.error = noop;
+            console.info = noop;
+            console.debug = noop;
+            console.trace = noop;
+            console.table = noop;
+            console.group = noop;
+            console.groupEnd = noop;
+            console.groupCollapsed = noop;
+            console.time = noop;
+            console.timeEnd = noop;
+            console.count = noop;
+            console.clear = noop;
+            
+            // Override window.console
+            window.console = {
+                log: noop,
+                warn: noop,
+                error: noop,
+                info: noop,
+                debug: noop,
+                trace: noop,
+                table: noop,
+                group: noop,
+                groupEnd: noop,
+                groupCollapsed: noop,
+                time: noop,
+                timeEnd: noop,
+                count: noop,
+                clear: noop
+            };
+            
+            // Override global error handlers
+            window.onerror = noop;
+            window.onunhandledrejection = noop;
+            
+            // Override addEventListener for error events
+            const originalAddEventListener = EventTarget.prototype.addEventListener;
+            EventTarget.prototype.addEventListener = function(type, listener, options) {
+                if (type === 'error' || type === 'unhandledrejection') {
+                    return;
+                }
+                return originalAddEventListener.call(this, type, listener, options);
+            };
+            
+            // Continuously silence console
+            setInterval(function() {
+                console.log = noop;
+                console.warn = noop;
+                console.error = noop;
+                console.info = noop;
+                console.debug = noop;
+                console.trace = noop;
+                console.table = noop;
+                console.group = noop;
+                console.groupEnd = noop;
+                console.groupCollapsed = noop;
+                console.time = noop;
+                console.timeEnd = noop;
+                console.count = noop;
+                console.clear = noop;
+            }, 50);
+        })();
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .form-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-weight: 600;
+            font-size: 14px;
+            letter-spacing: 0.3px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        input[type="url"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background-color: #ffffff;
+            color: #2c3e50;
+            font-weight: 500;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background-color: #ffffff;
+            color: #2c3e50;
+            font-weight: 500;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 18px;
+            padding-right: 48px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="tel"]:focus,
+        input[type="url"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1), 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-1px);
+        }
+
+        .start-call-btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            font-size: 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 16px rgba(52, 152, 219, 0.3);
+            text-transform: uppercase;
+        }
+
+        .start-call-btn:hover {
+            background: linear-gradient(135deg, #2980b9 0%, #1f5f8b 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .start-call-btn:disabled {
+            background: linear-gradient(135deg, #bdc3c7 0%, #95a5a6 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 16px 20px;
+            border-radius: 12px;
+            display: none;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status.success {
+            background: rgba(39, 174, 96, 0.1);
+            color: #27ae60;
+            border: 1px solid rgba(39, 174, 96, 0.2);
+        }
+
+        .status.error {
+            background: rgba(231, 76, 60, 0.1);
+            color: #e74c3c;
+            border: 1px solid rgba(231, 76, 60, 0.2);
+        }
+
+        .status.info {
+            background: rgba(52, 152, 219, 0.1);
+            color: #3498db;
+            border: 1px solid rgba(52, 152, 219, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- Load dependencies from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/eventemitter3@5.0.1/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.7/dist/livekit-client.umd.js"></script>
+    <script>
+        // Wait for dependencies to load and set up global variables
+        window.addEventListener('load', function() {
+            // Set up EventEmitter3
+            if (typeof EventEmitter !== 'undefined') {
+                window.eventemitter3 = EventEmitter;
+            } else if (typeof window.EventEmitter3 !== 'undefined') {
+                window.EventEmitter = window.EventEmitter3;
+                window.eventemitter3 = window.EventEmitter3;
+            }
+            
+            // Set up LiveKit Client
+            if (typeof LivekitClient !== 'undefined') {
+                window.livekitClient = LivekitClient;
+                window.LiveKit = LivekitClient;
+            } else if (typeof window.LivekitClient !== 'undefined') {
+                window.livekitClient = window.LivekitClient;
+                window.LiveKit = window.LivekitClient;
+            }
+        });
+    </script>
+    
+    <div class="container">
+        <h1>{BUSINESS_NAME}</h1>
+        <p style="color: #7f8c8d; font-size: 1.1rem; margin-bottom: 30px; font-weight: 400;">Demo Call</p>
+        
+        <div class="form-container">
+            <form id="callerForm">
+                <div class="form-group">
+                    <label for="fullName">Full Name *</label>
+                    <input type="text" id="fullName" name="fullName" required placeholder="John Doe">
+                </div>
+                
+                <div class="form-group">
+                    <label for="companyName">Company Name *</label>
+                    <input type="text" id="companyName" name="companyName" required placeholder="Example Corporation">
+                </div>
+                
+                <div class="form-group">
+                    <label for="phoneNumber">Phone Number *</label>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="countryCode" name="countryCode" required style="width: 120px;">
+                            <option value="">Select</option>
+                            <option value="+1">🇺🇸 +1</option>
+                            <option value="+44">🇬🇧 +44</option>
+                            <option value="+91">🇮🇳 +91</option>
+                            <option value="+86">🇨🇳 +86</option>
+                            <option value="+81">🇯🇵 +81</option>
+                            <option value="+82">🇰🇷 +82</option>
+                            <option value="+33">🇫🇷 +33</option>
+                            <option value="+49">🇩🇪 +49</option>
+                            <option value="+39">🇮🇹 +39</option>
+                            <option value="+34">🇪🇸 +34</option>
+                            <option value="+7">🇷🇺 +7</option>
+                            <option value="+55">🇧🇷 +55</option>
+                            <option value="+52">🇲🇽 +52</option>
+                            <option value="+54">🇦🇷 +54</option>
+                            <option value="+61">🇦🇺 +61</option>
+                            <option value="+64">🇳🇿 +64</option>
+                            <option value="+27">🇿🇦 +27</option>
+                            <option value="+20">🇪🇬 +20</option>
+                            <option value="+90">🇹🇷 +90</option>
+                            <option value="+92">🇵🇰 +92</option>
+                            <option value="+93">🇦🇫 +93</option>
+                            <option value="+94">🇱🇰 +94</option>
+                            <option value="+95">🇲🇲 +95</option>
+                            <option value="+98">🇮🇷 +98</option>
+                            <option value="+966">🇸🇦 +966</option>
+                            <option value="+971">🇦🇪 +971</option>
+                            <option value="+965">🇰🇼 +965</option>
+                            <option value="+973">🇧🇭 +973</option>
+                            <option value="+974">🇶🇦 +974</option>
+                            <option value="+968">🇴🇲 +968</option>
+                            <option value="+962">🇯🇴 +962</option>
+                            <option value="+961">🇱🇧 +961</option>
+                            <option value="+963">🇸🇾 +963</option>
+                            <option value="+964">🇮🇶 +964</option>
+                            <option value="+967">🇾🇪 +967</option>
+                            <option value="+972">🇮🇱 +972</option>
+                            <option value="+970">🇵🇸 +970</option>
+                            <option value="+975">🇧🇹 +975</option>
+                            <option value="+976">🇲🇳 +976</option>
+                            <option value="+977">🇳🇵 +977</option>
+                            <option value="+880">🇧🇩 +880</option>
+                            <option value="+960">🇲🇻 +960</option>
+                            <option value="+992">🇹🇯 +992</option>
+                            <option value="+993">🇹🇲 +993</option>
+                            <option value="+994">🇦🇿 +994</option>
+                            <option value="+995">🇬🇪 +995</option>
+                            <option value="+996">🇰🇬 +996</option>
+                            <option value="+998">🇺🇿 +998</option>
+                        </select>
+                        <input type="tel" id="phoneNumber" name="phoneNumber" required placeholder="0000000" style="flex: 1;">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email" required placeholder="john.doe@example.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="linkedin">LinkedIn</label>
+                    <input type="url" id="linkedin" name="linkedin" placeholder="https://linkedin.com/in/yourprofile">
+                </div>
+                
+                <div class="form-group">
+                    <label for="website">Website</label>
+                    <input type="url" id="website" name="website" placeholder="https://example.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="voice">Which Voice do you want to use ?</label>
+                    <select id="voice" name="voice" required>
+                        <option value="">Select Voice</option>
+                        <option value="{AGENT_NAME}">{AGENT_NAME}</option>
+                        <option value="{AGENT_NAME_2}">{AGENT_NAME_2}</option>
+                    </select>
+                </div>
+                
+            </form>
+        </div>
+        
+        <button id="startCallBtn" class="start-call-btn">Start Call</button>
+        
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        const startCallBtn = document.getElementById('startCallBtn');
+        const statusDiv = document.getElementById('status');
+        const form = document.getElementById('callerForm');
+
+        function showStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function hideStatus() {
+            statusDiv.style.display = 'none';
+        }
+
+        async function startCall() {
+            // Validate form
+            const formData = new FormData(form);
+            const fullName = formData.get('fullName');
+            const companyName = formData.get('companyName');
+            const phoneNumber = formData.get('phoneNumber');
+            const countryCode = formData.get('countryCode');
+            const email = formData.get('email');
+            const linkedin = formData.get('linkedin');
+            const website = formData.get('website');
+            const voice = formData.get('voice');
+
+            console.log('🔍 Form validation debug:');
+            console.log('  - fullName:', fullName);
+            console.log('  - companyName:', companyName);
+            console.log('  - phoneNumber:', phoneNumber);
+            console.log('  - countryCode:', countryCode);
+            console.log('  - email:', email);
+            console.log('  - voice:', voice);
+
+            if (!fullName || !companyName || !phoneNumber || !countryCode || !email || !voice) {
+                console.log('❌ Validation failed - missing required fields');
+                if (!fullName) console.log('  - Missing: fullName');
+                if (!companyName) console.log('  - Missing: companyName');
+                if (!phoneNumber) console.log('  - Missing: phoneNumber');
+                if (!countryCode) console.log('  - Missing: countryCode');
+                if (!email) console.log('  - Missing: email');
+                if (!voice) console.log('  - Missing: voice');
+                showStatus('Please fill in all required fields', 'error');
+                return;
+            }
+
+            // Validate phone number format
+            if (phoneNumber.length < 7) {
+                showStatus('Please enter a valid phone number', 'error');
+                return;
+            }
+
+            startCallBtn.disabled = true;
+            showStatus('Preparing call...', 'info');
+
+            try {
+                // Send form data directly to webhook URL
+                showStatus('Sending data to webhook...', 'info');
+
+                const requestPayload = {
+                    fullName,
+                    companyName,
+                    phoneNumber: countryCode + phoneNumber,
+                    email,
+                    linkedin,
+                    website,
+                    voice
+                };
+
+                console.log('🚀 START CALL BUTTON CLICKED');
+                console.log('📤 Sending request to webhook URL: https://your-n8n-host.example.com/webhook/demo-call');
+                console.log('📤 Request payload:', JSON.stringify(requestPayload, null, 2));
+                console.log('📤 Request headers:', { 'Content-Type': 'application/json' });
+                
+                const webhookStartTime = Date.now();
+                console.log('⏰ Webhook request started at:', new Date().toISOString());
+
+                const webhookResponse = await fetch('https://your-n8n-host.example.com/webhook/demo-call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestPayload)
+                });
+
+                const webhookEndTime = Date.now();
+                const webhookDuration = webhookEndTime - webhookStartTime;
+                console.log('⏰ Webhook response received at:', new Date().toISOString());
+                console.log('⏱️ Webhook response time:', webhookDuration + 'ms');
+                console.log('📥 Webhook response status:', webhookResponse.status);
+                console.log('📥 Webhook response headers:', Object.fromEntries(webhookResponse.headers.entries()));
+
+                if (!webhookResponse.ok) {
+                    const errorText = await webhookResponse.text();
+                    console.error('❌ Webhook error response:', errorText);
+                    throw new Error(`Failed to get data from webhook: ${webhookResponse.status} - ${errorText}`);
+                }
+
+                const webhookData = await webhookResponse.json();
+                console.log('✅ Webhook response data received:');
+                console.log('📄 Webhook response keys:', Object.keys(webhookData));
+                console.log('📄 Webhook response data:', JSON.stringify(webhookData, null, 2));
+
+                // Step 2: Create Retell web call using backend endpoint with all webhook fields as dynamic variables
+                showStatus('Creating Retell web call...', 'info');
+                
+                console.log('🔄 Sending webhook data to backend /api/create-web-call');
+                console.log('📤 Backend request payload:', JSON.stringify(webhookData, null, 2));
+                
+                const backendStartTime = Date.now();
+                console.log('⏰ Backend request started at:', new Date().toISOString());
+                
+                const retellResponse = await fetch('/api/create-web-call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(webhookData)
+                });
+
+                const backendEndTime = Date.now();
+                const backendDuration = backendEndTime - backendStartTime;
+                console.log('⏰ Backend response received at:', new Date().toISOString());
+                console.log('⏱️ Backend response time:', backendDuration + 'ms');
+                console.log('📥 Backend response status:', retellResponse.status);
+                console.log('📥 Backend response headers:', Object.fromEntries(retellResponse.headers.entries()));
+
+                if (!retellResponse.ok) {
+                    const errorText = await retellResponse.text();
+                    console.error('❌ Backend error response:', errorText);
+                    throw new Error(`Failed to create web call: ${retellResponse.status} - ${errorText}`);
+                }
+
+                const callData = await retellResponse.json();
+                console.log('✅ Backend response data received:');
+                console.log('📄 Backend response keys:', Object.keys(callData));
+                console.log('📄 Backend response data:', JSON.stringify(callData, null, 2));
+                
+                const accessToken = callData.access_token;
+                
+                if (!accessToken) {
+                    console.error('❌ No access token in backend response');
+                    throw new Error('No access token received from Retell API');
+                }
+
+                console.log('🎫 Access token received:', accessToken.substring(0, 20) + '...');
+                console.log('📞 Call ID:', callData.call_id);
+
+                // Step 3: Load Retell SDK and start the call
+                showStatus('Loading WebRTC client...', 'info');
+                
+                
+                // Request microphone permission first
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    stream.getTracks().forEach(track => track.stop()); // Stop the test stream
+                    
+                    // Try multiple SDK loading methods
+                    if (typeof window.eventemitter3 === 'undefined' || typeof window.livekitClient === 'undefined') {
+                        setTimeout(() => {
+                            loadRetellSDKFromLocal(accessToken);
+                        }, 1000);
+                        return;
+                    }
+                    
+                    loadRetellSDKFromLocal(accessToken);
+                    
+                } catch (error) {
+                    showStatus('Error! Please try again after some time.', 'error');
+                }
+
+            } catch (error) {
+                showStatus('Error! Please try again after some time.', 'error');
+            } finally {
+                startCallBtn.disabled = false;
+            }
+        }
+
+        // Function to load Retell SDK from local file after dependencies are confirmed
+        function loadRetellSDKFromLocal(accessToken) {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/retell-client-js-sdk@2.0.7/dist/retell-client-js-sdk.js';
+            
+            script.onload = () => {
+                if (typeof retellClientJsSdk?.RetellWebClient !== 'undefined') {
+                    window.RetellWebClient = retellClientJsSdk.RetellWebClient;
+                    startRetellCall(accessToken);
+                } else {
+                    showStatus('Error! Please try again after some time.', 'error');
+                }
+            };
+            
+            script.onerror = (error) => {
+                tryAlternativeSDKLoading(accessToken);
+            };
+            
+            document.head.appendChild(script);
+        }
+
+        // Alternative SDK loading method
+        function tryAlternativeSDKLoading(accessToken) {
+            // Method 2: Try ES module import
+            const script = document.createElement('script');
+            script.type = 'module';
+            script.textContent = `
+                const esModuleSources = [
+                    'https://cdn.jsdelivr.net/npm/retell-client-js-sdk@2.0.7/dist/retell-client-js-sdk.js',
+                    'https://unpkg.com/retell-client-js-sdk@2.0.7/dist/retell-client-js-sdk.js',
+                    'https://cdn.skypack.dev/retell-client-js-sdk@2.0.7'
+                ];
+                
+                async function tryESModuleImport() {
+                    for (let i = 0; i < esModuleSources.length; i++) {
+                        try {
+                            const { RetellWebClient } = await import(esModuleSources[i]);
+                            window.RetellWebClient = RetellWebClient;
+                            window.startRetellCallFromModule('${accessToken}');
+                            return;
+                        } catch (error) {
+                            if (i === esModuleSources.length - 1) {
+                                window.startFallbackWebRTC('${accessToken}');
+                            }
+                        }
+                    }
+                }
+                
+                tryESModuleImport();
+            `;
+            document.head.appendChild(script);
+        }
+
+        // Function to start Retell call after SDK is loaded
+        function startRetellCall(accessToken) {
+            try {
+                
+                showStatus('Initializing call...', 'info');
+                
+                if (typeof RetellWebClient === 'undefined') {
+                    throw new Error('RetellWebClient is not available');
+                }
+                
+                const retellWebClient = new RetellWebClient();
+                
+                // Event listeners
+                retellWebClient.on('call_started', () => {
+                    document.getElementById('status').textContent = '🎤 Call is active! You can now speak to the agent.';
+                    document.getElementById('status').className = 'status success';
+                    document.getElementById('status').style.display = 'block';
+                    
+                    // Start audio playback to ensure you can hear the agent
+                    retellWebClient.startAudioPlayback().then(() => {
+                    }).catch((error) => {
+                    });
+                    
+                            // Hide the form and show call interface
+                            document.querySelector('.form-container').style.display = 'none';
+                            document.getElementById('startCallBtn').style.display = 'none';
+                            
+                            // Add End Call button
+                            const endCallBtn = document.createElement('button');
+                            endCallBtn.id = 'endCallBtn';
+                            endCallBtn.textContent = 'End Call';
+                            endCallBtn.style.cssText = `
+                                background: #dc3545;
+                                color: white;
+                                border: none;
+                                padding: 10px 20px;
+                                border-radius: 5px;
+                                cursor: pointer;
+                                font-size: 16px;
+                                margin-top: 20px;
+                                display: block;
+                                margin-left: auto;
+                                margin-right: auto;
+                            `;
+                            
+                            // Add end call functionality
+                            endCallBtn.addEventListener('click', () => {
+                                retellWebClient.stopCall();
+                            });
+                            
+                            document.querySelector('.container').appendChild(endCallBtn);
+                });
+
+                retellWebClient.on('call_ended', () => {
+                    document.getElementById('status').textContent = 'Call ended. Thank you!';
+                    document.getElementById('status').className = 'status info';
+                    document.getElementById('status').style.display = 'block';
+                    
+                    // Remove End Call button
+                    const endCallBtn = document.getElementById('endCallBtn');
+                    if (endCallBtn) {
+                        endCallBtn.remove();
+                    }
+                    
+                    // Show form again
+                    document.querySelector('.form-container').style.display = 'block';
+                    document.getElementById('startCallBtn').style.display = 'block';
+                    document.getElementById('startCallBtn').disabled = false;
+                });
+
+                retellWebClient.on('agent_start_talking', () => {
+                    document.getElementById('status').textContent = '🔊 Agent is speaking...';
+                    document.getElementById('status').className = 'status info';
+                    document.getElementById('status').style.display = 'block';
+                });
+
+                retellWebClient.on('agent_stop_talking', () => {
+                    document.getElementById('status').textContent = '🎤 You can speak now';
+                    document.getElementById('status').className = 'status success';
+                    document.getElementById('status').style.display = 'block';
+                });
+
+                retellWebClient.on('error', (error) => {
+                    document.getElementById('status').textContent = 'Call error: ' + error.message;
+                    document.getElementById('status').className = 'status error';
+                    document.getElementById('status').style.display = 'block';
+                });
+
+                // Start the call
+                
+                retellWebClient.startCall({
+                    accessToken: accessToken,
+                }).then(() => {
+                }).catch((error) => {
+                    document.getElementById('status').textContent = 'Error starting call: ' + error.message;
+                    document.getElementById('status').className = 'status error';
+                    document.getElementById('status').style.display = 'block';
+                });
+                
+                } catch (error) {
+                    showStatus('Error! Please try again after some time.', 'error');
+                }
+        }
+
+        // Helper functions for module loading
+        window.startRetellCallFromModule = function(accessToken) {
+            startRetellCall(accessToken);
+        };
+
+        window.showSDKError = function(message) {
+            showStatus('Error! Please try again after some time.', 'error');
+        };
+
+        // Fallback WebRTC implementation
+        window.startFallbackWebRTC = function(accessToken) {
+            showStatus('Error! Please try again after some time.', 'error');
+        };
+
+        // Smart auto-detect country code as user types
+        document.getElementById('phoneNumber').addEventListener('input', function(e) {
+            const phoneValue = e.target.value;
+            const countryCodeSelect = document.getElementById('countryCode');
+            
+            // If user typed a country code with + sign
+            if (phoneValue.startsWith('+')) {
+                const match = phoneValue.match(/^\+(\d{1,4})/);
+                if (match) {
+                    const code = '+' + match[1];
+                    for (let option of countryCodeSelect.options) {
+                        if (option.value === code) {
+                            countryCodeSelect.value = code;
+                            e.target.value = phoneValue.substring(code.length);
+                            break;
+                        }
+                    }
+                }
+            }
+            // If user typed digits without + and no country code selected
+            else if (phoneValue.length > 0 && countryCodeSelect.value === '') {
+                // Try to match country codes as user types
+                const possibleCodes = [
+                    '+1', '+7', '+20', '+27', '+30', '+31', '+32', '+33', '+34', '+36', '+39', '+40', '+41', '+43', '+44', '+45', '+46', '+47', '+48', '+49',
+                    '+51', '+52', '+53', '+54', '+55', '+56', '+57', '+58', '+60', '+61', '+62', '+63', '+64', '+65', '+66', '+81', '+82', '+84', '+86', '+90',
+                    '+91', '+92', '+93', '+94', '+95', '+98', '+212', '+213', '+216', '+218', '+220', '+221', '+222', '+223', '+224', '+225', '+226', '+227', '+228', '+229',
+                    '+230', '+231', '+232', '+233', '+234', '+235', '+236', '+237', '+238', '+239', '+240', '+241', '+242', '+243', '+244', '+245', '+246', '+248', '+249', '+250',
+                    '+251', '+252', '+253', '+254', '+255', '+256', '+257', '+258', '+260', '+261', '+262', '+263', '+264', '+265', '+266', '+267', '+268', '+269', '+290', '+291',
+                    '+297', '+298', '+299', '+350', '+351', '+352', '+353', '+354', '+355', '+356', '+357', '+358', '+359', '+370', '+371', '+372', '+373', '+374', '+375', '+376',
+                    '+377', '+378', '+380', '+381', '+382', '+383', '+385', '+386', '+387', '+389', '+420', '+421', '+423', '+500', '+501', '+502', '+503', '+504', '+505', '+506',
+                    '+507', '+508', '+509', '+590', '+591', '+592', '+593', '+594', '+595', '+596', '+597', '+598', '+599', '+670', '+672', '+673', '+674', '+675', '+676', '+677',
+                    '+678', '+679', '+680', '+681', '+682', '+683', '+684', '+685', '+686', '+687', '+688', '+689', '+690', '+691', '+692', '+850', '+852', '+853', '+855', '+856',
+                    '+880', '+886', '+960', '+961', '+962', '+963', '+964', '+965', '+966', '+967', '+968', '+970', '+971', '+972', '+973', '+974', '+975', '+976', '+977', '+992',
+                    '+993', '+994', '+995', '+996', '+998'
+                ];
+                
+                // Sort by length (longest first) to match longer codes first
+                possibleCodes.sort((a, b) => b.length - a.length);
+                
+                for (let code of possibleCodes) {
+                    const codeDigits = code.substring(1); // Remove the + sign
+                    if (phoneValue.startsWith(codeDigits)) {
+                        countryCodeSelect.value = code;
+                        e.target.value = phoneValue.substring(codeDigits.length);
+                        break;
+                    }
+                }
+            }
+        });
+
+        // Event listeners
+        startCallBtn.addEventListener('click', startCall);
+    </script>
+</body>
+</html>

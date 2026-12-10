@@ -1,0 +1,5206 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "call-analysis-ultravoxCallSending",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -12224,
+        1040
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $('Webhook').item.json.body.call.requestContext.first_call_or_second }}",
+                    "rightValue": "1"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "First call"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "name": "filter.operator.equals",
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $('Webhook').item.json.body.call.requestContext.first_call_or_second }}",
+                    "rightValue": "2"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Second call"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -6640,
+        1024
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "key": "phone",
+              "value": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Execution Data1",
+      "type": "n8n-nodes-base.executionData",
+      "position": [
+        -11648,
+        1040
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.conversations_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_transcript",
+              "fieldValue": "={{ $('jsonify transcript').item.json.transcript }}"
+            },
+            {
+              "fieldId": "audio_file_url",
+              "fieldValue": "=https://YOUR-PROJECT.supabase.co/storage/v1/object/public/{{ $('save voicenote in supabase, get URL').item.json.Key }}"
+            },
+            {
+              "fieldId": "lead",
+              "fieldValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update transcript",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -7648,
+        1024
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.conversations_row_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get conversation",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -9440,
+        1040
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get lead",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -9152,
+        1040
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "voicemail"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Voicemail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "human"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Human"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Human or voicemail",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -4400,
+        912
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "human"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Human"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "voicemail"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Voicemail"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Human or voicemail1",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -5392,
+        1712
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ Math.floor((new Date($('Webhook').item.json.body.call.ended) - new Date($('Webhook').item.json.body.call.joined)) / 1000) }}",
+                    "rightValue": 0
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Equals to 0"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    },
+                    "leftValue": "={{ Math.floor((new Date($('Webhook').item.json.body.call.ended) - new Date($('Webhook').item.json.body.call.joined)) / 1000) }}",
+                    "rightValue": 0
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Greater than 0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "duration greater than 0 or equal to 0",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -5616,
+        832
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ Math.floor((new Date($('Webhook').item.json.body.call.ended) - new Date($('Webhook').item.json.body.call.joined)) / 1000) }}",
+                    "rightValue": 0
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Equals to 0"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    },
+                    "leftValue": "={{ Math.floor((new Date($('Webhook').item.json.body.call.ended) - new Date($('Webhook').item.json.body.call.joined)) / 1000) }}",
+                    "rightValue": 0
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Greater than 0"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "duration greater than 0 or equal to 0 ",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -6320,
+        1184
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Actual final - find interest').item.json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "booked"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Booked Appointment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Actual final - find interest').item.json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "reject"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Rejected"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Actual final - find interest').item.json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "interested"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Interested"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Actual final - find interest').item.json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "NOT RIGHT PERSON"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "not right person"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Actual final - find interest').item.json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "CALLBACK"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Requested Callback"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Actual final - find interest').item.json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "email"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Send Email with more information"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "booked, interested or rejected",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -224,
+        1264
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Replied"
+            },
+            {
+              "fieldId": "all call data",
+              "fieldValue": "={{ JSON.stringify($('Webhook').item.json.body, null, 2) }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to replied in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -4032,
+        1104
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Replied"
+            },
+            {
+              "fieldId": "all call data",
+              "fieldValue": "={{ JSON.stringify($('Webhook').item.json.body, null, 2) }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to replied in leads table1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -4784,
+        1696
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').first().json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Appointment Booked - Calls"
+            },
+            {
+              "fieldId": "appointment_booked_for",
+              "fieldValue": "={{ $('output time layman').first().json.formattedTime }}"
+            },
+            {
+              "fieldId": "appointment_booked_for_hubspot_tz",
+              "fieldValue": "={{ $('output time layman').first().json.standardTime }}"
+            },
+            {
+              "fieldId": "hubspot_meeting_link",
+              "fieldValue": "={{ $('hubspot meeting booking server').first().json.meeting.webConferenceUrl }}"
+            },
+            {
+              "fieldId": "appointment_noshow_followup_sequence_active",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "appointment_booked_email_to_send_invites_to",
+              "fieldValue": "={{ $('name formatter').first().json.appointment_email }}"
+            },
+            {
+              "fieldId": "contact_name",
+              "fieldValue": "={{ $('name formatter').first().json.full_name }}"
+            },
+            {
+              "fieldId": "hubspot_meeting_calendar_event_id",
+              "fieldValue": "={{ $('hubspot meeting booking server').first().json.meeting.calendarEventId }}"
+            },
+            {
+              "fieldId": "hubspot_meeting_id",
+              "fieldValue": "={{ $json.results[0].id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to appointment booked in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        2864,
+        848
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Interested - Calls"
+            },
+            {
+              "fieldId": "appointment_noshow_followup_sequence_active",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to interested in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        608,
+        1744
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# ROLE\n\nYou are an expert call transcript classifier.\n\nYour ONLY task is to determine whether the call transcript indicates that the call was answered by a **human** or by a **voicemail system**.\n\nYou must analyze carefully and intelligently.\n\n---\n\n# INPUT\n\nBelow is the full transcript of a cold call between an AI Agent and the call recipient:\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n---\n\n# OBJECTIVE\n\nDetermine whether the entity that answered the call was:\n\n* A real human being\n  OR\n* A voicemail / automated answering system\n\n---\n\n# CLASSIFICATION RULES\n\nYou must follow these rules strictly and intelligently:\n\n## Classify as \"voicemail\" if ANY of the following are clearly present:\n\n* Automated greeting language (e.g., “Please leave a message after the tone”, “Your call has been forwarded”, “Mailbox is full”, “At the tone”, “Record your message”, etc.)\n* Robotic/system-style structured greeting without natural conversational flow\n* No back-and-forth interaction\n* No dynamic responses to what the Agent says\n* Presence of a beep indicator or instruction to leave a message\n* Pre-recorded style company greeting without interruption\n* The transcript shows the Agent speaking continuously without being interrupted\n* No signs of natural human thinking, hesitation, clarification, or reaction\n\nEven if the voicemail greeting includes a person’s name, classify as **voicemail** if it is clearly a recorded message.\n\n---\n\n## Classify as \"human\" ONLY if:\n\n* There is clear two-way interaction\n* The recipient responds contextually to what the Agent says\n* There are natural interruptions, clarifications, objections, questions, or conversational shifts\n* The responses adapt dynamically to the Agent’s words\n* There are natural speech markers (e.g., “uh”, “yeah”, “what’s this about?”, “who is this?”, etc.)\n* The recipient asks questions or makes statements that indicate live understanding\n\nIf there is even ONE clear contextual, dynamic response to the Agent, it is a **human**.\n\n---\n\n# IMPORTANT EDGE CASES\n\n* If the transcript starts with a voicemail greeting and then the Agent leaves a message → classify as \"voicemail\".\n* If the transcript includes silence or no response from the recipient → classify as \"voicemail\".\n* If the transcript is extremely short but shows live conversational response → classify as \"human\".\n* If uncertain, lean toward voicemail ONLY if there is zero contextual interaction.\n\n---\n\n# OUTPUT FORMAT (STRICT)\n\nYou must return ONLY ONE WORD:\n\nhuman\nOR\nvoicemail\n\nNo punctuation.\nNo explanations.\nNo extra text.\nNo formatting.\nOnly the single correct word."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "final production level filter - human or voicemail  1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -4864,
+        832
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# ROLE\n\nYou are an expert call transcript classifier.\n\nYour ONLY task is to determine whether the call transcript indicates that the call was answered by a **human** or by a **voicemail system**.\n\nYou must analyze carefully and intelligently.\n\n---\n\n# INPUT\n\nBelow is the full transcript of a cold call between an AI Agent and the call recipient:\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n---\n\n# OBJECTIVE\n\nDetermine whether the entity that answered the call was:\n\n* A real human being\n  OR\n* A voicemail / automated answering system\n\n---\n\n# CLASSIFICATION RULES\n\nYou must follow these rules strictly and intelligently:\n\n## Classify as \"voicemail\" if ANY of the following are clearly present:\n\n* Automated greeting language (e.g., “Please leave a message after the tone”, “Your call has been forwarded”, “Mailbox is full”, “At the tone”, “Record your message”, etc.)\n* Robotic/system-style structured greeting without natural conversational flow\n* No back-and-forth interaction\n* No dynamic responses to what the Agent says\n* Presence of a beep indicator or instruction to leave a message\n* Pre-recorded style company greeting without interruption\n* The transcript shows the Agent speaking continuously without being interrupted\n* No signs of natural human thinking, hesitation, clarification, or reaction\n\nEven if the voicemail greeting includes a person’s name, classify as **voicemail** if it is clearly a recorded message.\n\n---\n\n## Classify as \"human\" ONLY if:\n\n* There is clear two-way interaction\n* The recipient responds contextually to what the Agent says\n* There are natural interruptions, clarifications, objections, questions, or conversational shifts\n* The responses adapt dynamically to the Agent’s words\n* There are natural speech markers (e.g., “uh”, “yeah”, “what’s this about?”, “who is this?”, etc.)\n* The recipient asks questions or makes statements that indicate live understanding\n\nIf there is even ONE clear contextual, dynamic response to the Agent, it is a **human**.\n\n---\n\n# IMPORTANT EDGE CASES\n\n* If the transcript starts with a voicemail greeting and then the Agent leaves a message → classify as \"voicemail\".\n* If the transcript includes silence or no response from the recipient → classify as \"voicemail\".\n* If the transcript is extremely short but shows live conversational response → classify as \"human\".\n* If uncertain, lean toward voicemail ONLY if there is zero contextual interaction.\n\n---\n\n# OUTPUT FORMAT (STRICT)\n\nYou must return ONLY ONE WORD:\n\nhuman\nOR\nvoicemail\n\nNo punctuation.\nNo explanations.\nNo extra text.\nNo formatting.\nOnly the single correct word."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "production level: human or voicemail   ",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -5840,
+        1536
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# ROLE: \n\nYou are a strict classification engine.\n\n\n## Below is a transcript of a cold call between:\n\n- \"Agent\" = our AI caller\n- \"User\" = the prospect\n\nTranscript:\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n---\n\n# Your task:\n\nClassify the outcome of this call into EXACTLY ONE of the following 6 categories:\n\nBOOKED\nINTERESTED\nREJECTED\nREQUESTED CALLBACK\nEMAIL INFORMATION\nNOT RIGHT PERSON\n\n---\n\nCATEGORY DEFINITIONS (STRICT):\n\nBOOKED\n- ONLY if a specific appointment has been explicitly agreed upon\n- A clear date AND time must be confirmed\n- A proper scheduled meeting must be decided\n- If they only say \"call me later\" → NOT BOOKED\n\nINTERESTED\n- Prospect shows interest\n- But no specific date/time confirmed\n- General positive intent\n\nREJECTED\n- Prospect declined\n- Said not interested\n- Hung up dismissively\n- Clearly refused\n\nREQUESTED CALLBACK\n- Prospect asked to be called later\n- No confirmed appointment\n- May include vague time like “later today” or “next week”\n- If no fixed calendar time agreed → this category\n- If just mentioned busy, or any other reason, and didn't mention / agree to call back specifically, DO NOT CONSIDER THIS CATEGORY !\n\nEMAIL INFORMATION\n- Asked to send details via email\n- Agreed to receive info by email\n- Requested more info by email due to being busy\n\nNOT RIGHT PERSON\n- Said they are not the correct contact\n- Asked to contact someone else\n- No decision authority\n\n---\n\nCRITICAL OUTPUT RULES:\n\n- Output EXACTLY ONE of the 6 labels\n- Use ALL CAPS\n- No punctuation\n- No bold\n- No explanation\n- No extra text\n- No newline before or after\n- No reasoning\n- No sentences\n- No formatting\n- Only the single classification word\n\n\n## There is a non-negotiable distinction between:\n\n1️⃣ REQUESTED_CALLBACK\n\nClassify as REQUESTED_CALLBACK if the prospect:\n\nAsks to talk later\n\nIs busy\n\nRequests follow-up before deciding\n\nHas not fully heard or understood the offer\n\nHas NOT committed to a structured meeting\n\nEven if a time is mentioned (“call me tomorrow”), it is still a CALLBACK unless a formal meeting (Google Meet / Zoom / video call) is explicitly confirmed.\n\n2️⃣ BOOKED\n\nClassify as BOOKED ONLY if:\n\nThe prospect listened to the pitch\n\nExpressed clear interest\n\nAgreed to a structured meeting (Google Meet / Zoom / demo / strategy call)\n\nA specific date & time was confirmed\n\n⚠️ If unclear → default to REQUESTED_CALLBACK.\n\nDo NOT infer booking from politeness or vague agreement.\n\n---\n\nIf unsure, choose the closest logical category.\nNever explain your answer.\nOnly output the single label."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Actual final - find interest",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -1152,
+        1328
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# PERSONA / ROLE:\n\nYou are analyzing a sales call transcript in which an appointment has been booked.\n\n## Here is the call transcript:\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n---\n\nYour task:\n\n1. Identify the EXACT appointment date and time agreed upon in the call.\n2. The final time must be in {SECOND_TIMEZONE} time ({SECOND_TIMEZONE}).\n3. If the transcript mentions relative terms like:\n   - tomorrow\n   - day after tomorrow\n   - next week\n   - next Monday\n   - this Friday\n   - etc.\n\n   You MUST calculate the exact calendar date using the reference current date provided below.\n\n4. If only a time like \"5 PM\" is mentioned, assume it is 5 PM in {SECOND_TIMEZONE} time.\n\n---\n\nREFERENCE CURRENT DATE:\n\nCurrent date (dd/MM/yyyy HH:mm):\n{{ $now.setZone('{BUSINESS_TIMEZONE}').toFormat(\"dd/MM/yyyy HH:mm\") }}\n\nCurrent readable {SECOND_TIMEZONE} time:\n{{ $now.setZone('{BUSINESS_TIMEZONE}').toFormat('cccc, LLLL d, yyyy - h:mm a') }}\n\nYou MUST use this as the base date for any relative calculations.\n\n---\n\nCRITICAL OUTPUT RULES:\n\n- Output format MUST be EXACTLY:\n\nDD/MM/YYYY HH:MM\n\n- Use 24-hour time format.\n- Always include leading zero if needed (e.g., 05:00, 09:30).\n- Do NOT include:\n  - Weekday name\n  - Month name\n  - Timezone name\n  - AM/PM\n  - Any explanation\n  - Any extra text\n  - Any punctuation\n  - Any newline before or after\n\n- Output ONE SINGLE LINE ONLY.\n\n---\n\nExample valid outputs:\n\n27/02/2026 17:00\n03/03/2026 09:30\n01/03/2026 14:15\n\n---\n\nIf no appointment is found, output exactly:\n\nNO_APPOINTMENT_FOUND"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "app date and time",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        288,
+        1008
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# PERSONA:\n\n\n- You are provided with the transcript of a call between an AI agent (representing *{BUSINESS_NAME}*) and a prospect:\n\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n---\n\n\n# TASK:\n\nYour task is to conduct a precise and thorough analysis of the conversation and produce a **concise yet information-dense summary**.\n\n### Requirements:\n\n* Clearly summarize **what occurred during the call** from start to finish.\n* Explicitly determine the **prospect’s level of interest** in the offer.\n* Identify and include **specific statements, behaviors, or signals** from the prospect that indicate their level of interest (positive, neutral, or negative).\n* Capture any **key objections, questions, or concerns** raised.\n* Include any **decisions, next steps, or outcomes** discussed.\n\n### Mandatory Rule:\n\n* If an appointment was scheduled, you **must explicitly state the exact date and time of the appointment** as mentioned in the transcript.\n\n### Output Constraints:\n\n* Output **only the final summary**.\n* Do **not** include headings, explanations, or any additional text outside the summary.\n\n---"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "call summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -2848,
+        1312
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.conversations_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_summary",
+              "fieldValue": "={{ $('call summary').item.json.data.candidates[0].content.parts[0].text }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update call summary - conversations",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -1424,
+        1328
+      ],
+      "typeVersion": 1,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "person@example.com",
+        "subject": "=outbound AI - Appointment Booked - Calls",
+        "emailType": "text",
+        "message": "=A call to one of our prospects resulted in booking an appointment, the appointment was booked for {{ $('output time layman').item.json.formattedTime }} in {BUSINESS_TIMEZONE} timezone.\n\n---\n\nProspect details:\n\nContact Name used to Book appointment: {{ $('name formatter').item.json.full_name }}\n\nEmail used to book the Appointment: {{ $('name formatter').item.json.appointment_email }}\n\nEmail on file: {{ $('name formatter').item.json.appointment_email }}\n\nCompany Name: {{ $('get lead').item.json.company_name }}\n\nWebsite: {{ $('get lead').item.json.website }}\n\nPhone Number: {{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.to }}\n\nCall sent on: {{ $now.setZone(\"{SECOND_TIMEZONE}\").toFormat(\"MMMM d'th' yyyy, 'at' h:mm a\") }}\n\nAppointment boked for: {{ $('app date and time').item.json.data.candidates[0].content.parts[0].text }}\n\nMeeting Link: {{ $('hubspot meeting booking server').first().json.meeting.webConferenceUrl }}\n\n---\n\nAnd Here's the exact transcript of the call sent to them:\n\n{{ $('jsonify transcript').item.json.transcript }}",
+        "options": {
+          "appendAttribution": false,
+          "ccList": "person@example.com",
+          "senderName": "outbound AI - {BUSINESS_NAME} Appointment Booked from Calls"
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Send a message1",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        3552,
+        848
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Incorrect Contact Info - Calls"
+            },
+            {
+              "fieldId": "appointment_noshow_followup_sequence_active",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "followup_attempt_count",
+              "fieldValue": "5"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to not right person",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        320,
+        2128
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Voicemail"
+            },
+            {
+              "fieldId": "all call data",
+              "fieldValue": "={{ $('Webhook').item.json.body }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to voicemail in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -5088,
+        1936
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Voicemail"
+            },
+            {
+              "fieldId": "all call data",
+              "fieldValue": "={{ JSON.stringify($('Webhook').item.json.body, null, 2) }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to voicemail in leads table1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -3392,
+        592
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Offer Rejected - Calls"
+            },
+            {
+              "fieldId": "appointment_noshow_followup_sequence_active",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "followup_attempt_count",
+              "fieldValue": "5"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to call rejected in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        576,
+        1392
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hubapi.com/contacts/v1/contact/email/{{ $('Webhook').first().json.body.call.requestContext.email }}/profile?email={{ $('Webhook').first().json.body.call.requestContext.email.replace('@', '%40') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot get contact by email",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -10000,
+        1040
+      ],
+      "executeOnce": true,
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "Voicemail"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status voicemail",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        -3104,
+        576
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// --- Get text from previous node ---\nconst rawText = $json.data?.candidates?.[0]?.content?.parts?.[0]?.text || \"\";\n\n// --- Match date like 14/11/2025 12:00 ---\nconst match = rawText.match(/(\\d{1,2})[\\/\\-](\\d{1,2})[\\/\\-](\\d{4})[\\sT]*(\\d{1,2}):(\\d{2})/);\nif (!match) {\n  return [{\n    formattedTime: \"No valid date-time found in text.\",\n    standardTime: null,\n    businessTimestampMs: null,\n    utcTimestampMs: null\n  }];\n}\n\nconst [ , day, month, year, hourStr, minuteStr ] = match.map(x => x.trim());\nconst d = parseInt(day);\nconst m = parseInt(month);\nconst y = parseInt(year);\nconst hour = parseInt(hourStr);\nconst minute = parseInt(minuteStr);\n\n// --- Human readable ---\nconst monthNames = [\n  \"January\",\"February\",\"March\",\"April\",\"May\",\"June\",\n  \"July\",\"August\",\"September\",\"October\",\"November\",\"December\"\n];\nconst ampm = hour >= 12 ? \"PM\" : \"AM\";\nconst hour12 = (hour % 12) || 12;\nconst formattedTime = `${d}${([\"th\",\"st\",\"nd\",\"rd\"][((d%100-20)%10)]||\"th\")} ${monthNames[m-1]} ${y} at ${hour12}:${minute.toString().padStart(2,\"0\")} ${ampm}`;\n\n// --- Convert from {BUSINESS_TIMEZONE} to UTC manually ---\nconst dateLocal = new Date(`${y}-${String(m).padStart(2,\"0\")}-${String(d).padStart(2,\"0\")}T${hourStr.padStart(2,\"0\")}:${minuteStr}:00`);\n\n// UTC offset for {BUSINESS_TIMEZONE} (handles DST)\nconst jan = new Date(y, 0, 1);\nconst jul = new Date(y, 6, 1);\nconst stdOffset = Math.max(jan.getTimezoneOffset(), jul.getTimezoneOffset());\nconst isDST = dateLocal.getTimezoneOffset() < stdOffset;\nconst businessOffset = isDST ? Number(\"{UTC_OFFSET_DAYLIGHT}\") : Number(\"{UTC_OFFSET_STANDARD}\");\n\n// Convert to UTC timestamp manually\nconst utcMs = dateLocal.getTime() - businessOffset * 60 * 60 * 1000;\nconst utcDate = new Date(utcMs);\n\n// ⭐ Added: timestamps\nconst businessTimestampMs = dateLocal.getTime();  // original business local time in ms\nconst utcTimestampMs = utcDate.getTime();          // converted UTC time in ms\n\n// --- Output ---\nreturn [{\n  formattedTime,\n  standardTime: utcDate.toISOString(),  // UTC timestamp\n  businessTimestampMs,\n  utcTimestampMs\n}];\n"
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "output time layman",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        608,
+        1008
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "sendTo": "person@example.com",
+        "subject": "={BUSINESS_NAME} Hubspot Appointment Booking errored",
+        "emailType": "text",
+        "message": "=A call to one of our prospects resulted in booking an appointment but our Hubspot node errored while booking the appointment!\n\n---\n\nWorkflow Details:\nName: {{ $workflow.name }}\nId: {{ $workflow.id }}\n\n\nExecution Details:\nId: {{ $execution.id }}\nExecution URL: https://n8n.example.com/workflow/{WORKFLOW_ID}/executions/{{ $execution.id }}\n---\n\nFull Hubspot Node output:\n\n{{ JSON.stringify($('hubspot meeting booking server').item.json, null, 2) }}\n\n---\n\nProspect details:\n\n\nEmail on file: {{ $('Webhook').item.json.body.call.requestContext.email }}\n\nCompany Name: {{ $('Webhook').item.json.body.call.requestContext.company_name }}\n\nWebsite: {{ $('get lead').item.json.website }}\n\nPhone Number: {{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.to }}\n\nCall sent on: {{ $now.setZone(\"{SECOND_TIMEZONE}\").toFormat(\"MMMM d'th' yyyy, 'at' h:mm a\") }}\n\nAppointment boked for: {{ $('app date and time').item.json.data.candidates[0].content.parts[0].text }}\n\n---\n\nAnd Here's the exact transcript of the call sent to them:\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n---",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "{BUSINESS_NAME} Appointment Booking Errored - outbound"
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Send a message2",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        2192,
+        1152
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_summary",
+              "fieldValue": "={{ $('call summary').item.json.data.candidates[0].content.parts[0].text }}"
+            },
+            {
+              "fieldId": "hubspot_contact_vid",
+              "fieldValue": "={{ $('hubspot get contact by email').item.json.vid }}"
+            },
+            {
+              "fieldId": "followup_lock",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "next_followup_at",
+              "fieldValue": "={{ $('next outreach at').item.json.next_outreach_at }}"
+            },
+            {
+              "fieldId": "outreach_status",
+              "fieldValue": "active"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update call summary & hubspot contact vid",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -1744,
+        1328
+      ],
+      "typeVersion": 1,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "Voicemail"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status voicemail1",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        -4432,
+        2208
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "Replied"
+              },
+              {
+                "property": "call_summary",
+                "value": "={{ $('call summary').item.json.data.candidates[0].content.parts[0].text }}"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status replied & call summary",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        -2512,
+        1312
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "appointment_date_and_time",
+                "value": "={{ $('output time layman').item.json.formattedTime }}"
+              },
+              {
+                "property": "outbound_contact_status",
+                "value": "Appointment Booked - Calls"
+              },
+              {
+                "property": "custom_meeting_link",
+                "value": "={{ $('hubspot meeting booking server').first().json.meeting.webConferenceUrl }}"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}",
+          "workEmail": "={{ $('name formatter').item.json.appointment_email }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact appointment date and time",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        3200,
+        848
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "call_recording_link",
+                "value": "=https://YOUR-PROJECT.supabase.co/storage/v1/object/public/{{ $('save voicenote in supabase, get URL').item.json.Key }}"
+              },
+              {
+                "property": "call_transcript",
+                "value": "={{ $('jsonify transcript').item.json.transcript }}"
+              },
+              {
+                "property": "outbound_contact_status",
+                "value": "Call Initiated"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status, recording link, transcript",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        -9728,
+        1040
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "Offer Rejected - Calls"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        880,
+        1392
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "Interested - Calls"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status1",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        864,
+        1744
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "Incorrect Contact Info - Calls"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status2",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        928,
+        2128
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "tableId": "calls_data",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_id",
+              "fieldValue": "={{ $('Webhook').first().json.body.call.callId }}"
+            },
+            {
+              "fieldId": "all_call_data",
+              "fieldValue": "={{ JSON.stringify($('Webhook').first().json.body, null, 2) }}"
+            },
+            {
+              "fieldId": "lead_id",
+              "fieldValue": "={{ $('Webhook').first().json.body.call.requestContext.lead_row_id }}"
+            },
+            {
+              "fieldId": "conversation_id",
+              "fieldValue": "={{ $('Webhook').first().json.body.call.requestContext.conversations_row_id }}"
+            },
+            {
+              "fieldId": "first_call_or_second",
+              "fieldValue": "={{ $('Webhook').first().json.body.call.requestContext.first_call_or_second }}"
+            },
+            {
+              "fieldId": "call_made_at",
+              "fieldValue": "={{ (()=>{const d=new Date(new Date().toLocaleString(\"en-US\",{timeZone:\"{SECOND_TIMEZONE}\"}));const s=n=>n%10==1&&n%100!=11?\"st\":n%10==2&&n%100!=12?\"nd\":n%10==3&&n%100!=13?\"rd\":\"th\";return `${d.getDate()}${s(d.getDate())} ${d.toLocaleString(\"en-US\",{month:\"long\"})} ${d.getFullYear()}, ${d.toLocaleString(\"en-US\",{weekday:\"long\"})} at ${d.toLocaleString(\"en-US\",{timeZone:\"{SECOND_TIMEZONE}\",hour:\"2-digit\",minute:\"2-digit\",hour12:true}).replace(\" \",\"\")}` })() }}"
+            },
+            {
+              "fieldId": "total_duration_seconds",
+              "fieldValue": "={{ Math.floor((new Date($('Webhook').first().json.body.call.ended) - new Date($('Webhook').first().json.body.call.joined)) / 1000) }}"
+            },
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date(new Date().toLocaleString(\"en-US\",{timeZone:\"{SECOND_TIMEZONE}\"})).toISOString().slice(0,10) }}"
+            },
+            {
+              "fieldId": "cost_to_show_in_cents",
+              "fieldValue": "={{\n(() => {\n  const joinedRaw = $('Webhook').item.json.body.call.joined;\n  const endedRaw = $('Webhook').item.json.body.call.ended;\n\n  if (!joinedRaw || !endedRaw) return \"0.00\";\n\n  const joined = new Date(joinedRaw);\n  const ended = new Date(endedRaw);\n\n  if (isNaN(joined) || isNaN(ended)) return \"0.00\";\n\n  const diffMs = ended - joined;\n\n  // Prevent negative duration\n  if (diffMs <= 0) return \"0.00\";\n\n  const totalSeconds = diffMs / 1000;\n  const decimalMinutes = totalSeconds / 60;\n\n  const callCostCents = decimalMinutes * Number(\"{CALL_COST_CENTS_PER_MINUTE}\");\n\n  return callCostCents.toFixed(2);\n})()\n}}"
+            },
+            {
+              "fieldId": "call_transcript",
+              "fieldValue": "={{ $('jsonify transcript').first().json.transcript }}"
+            },
+            {
+              "fieldId": "call_type_normal_or_followup",
+              "fieldValue": "={{ $('Webhook').first().json.body.call.requestContext.call_type }}"
+            },
+            {
+              "fieldId": "n8n_call_analysis_id",
+              "fieldValue": "={{ $execution.id }}"
+            },
+            {
+              "fieldId": "lead_phone_number",
+              "fieldValue": "={{ $('Webhook').first().json.body.call.metadata['ultravox.telnyx.to'] }}"
+            },
+            {
+              "fieldId": "call_recording_url",
+              "fieldValue": "=https://YOUR-PROJECT.supabase.co/storage/v1/object/public/{{ $('save voicenote in supabase, get URL').first().json.Key }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "create row in calls data table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -6992,
+        1024
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# follow-up scheduler prompt ({BUSINESS_TIMEZONE})\n\nyou are a follow-up scheduling engine.\n\n## inputs (you will receive these)\n- **now_local**: the current timestamp in {BUSINESS_TIMEZONE} time, as a string.\n- **channel**: one of `call`, `email`, `sms`, `whatsapp`, `linkedin`, `other`\n- **conversation**: the full transcript/log for this lead (may include multiple messages, call notes, or a mix)\n- **lead_context (optional)**: any structured metadata (name, company, last_touch_at, owner, deal stage, etc.)\n\n# ACTUAL INPUTS TO CONSIDER NOW FOR THIS:\n\n- now {BUSINESS_TIMEZONE} timestamp: {{ $now.setZone('{BUSINESS_TIMEZONE}').toISO() }}\n- now {BUSINESS_TIMEZONE} date and time: {{ $now.setZone('{BUSINESS_TIMEZONE}').toFormat('yyyy-LL-dd HH:mm:ss') }}\n- channel: call\n\n- lead_context:\n\n{{ (() => {\n  const obj = { ...$('get lead').item.json };\n  delete obj.all_workflows_and_execution_details;\n  delete obj[\"all call data\"];\n  return JSON.stringify(obj, null, 2);\n})() }}\n\n- Recent call transcript:\n{{ $('jsonify transcript').item.json.transcript }}\n\n\n---\n\n\n## your job\n1) identify what the communication channel is (or confirm it from `channel`).\n2) read the conversation carefully and extract any follow-up intent or timing constraints.\n3) decide the **single best next follow-up datetime** in **{BUSINESS_TIMEZONE} time**, with high precision.\n4) output **only the final timestamp** in {BUSINESS_TIMEZONE} time, nothing else.\n\n## strict rules\n- always schedule in **{BUSINESS_TIMEZONE} time** and output in {BUSINESS_TIMEZONE}.\n- prefer **explicit commitments** from the lead over generic heuristics.\n- if multiple timing statements exist, use the **most recent** and/or the **most specific** one.\n- do not hallucinate dates.\n- if the lead says “don’t contact me” or asks to stop, output `null`.\n\n## critical fallback rule (very important)\n- if the conversation is unclear, vague, or provides **no usable timing signal at all**, you must still output a **safe, conservative follow-up timestamp** based on general outreach best practices.\n- this fallback timestamp should be reasonable, non-aggressive, and safe for re-engagement.\n- default fallback rule:\n  - schedule **7 days from now at 10:30 AM {BUSINESS_TIMEZONE}**\n  - if that lands on a weekend, move to the next monday at 10:30 AM {BUSINESS_TIMEZONE}\n\n## extraction checklist (pull these from the conversation)\n- explicit follow-up requests:\n  - “call me back in 2 weeks”\n  - “in a few days”\n  - “next month”\n  - “after the holidays”\n  - “call me back november”\n  - “circle back q1”\n  - “reach out when budget opens”\n  - “ping me monday”\n- constraints:\n  - best time-of-day (morning/afternoon/evening)\n  - day-of-week preference\n  - “i’m traveling until…”\n  - “not a good time of year”\n  - “busy right now”\n\n## date/time interpretation rules ({BUSINESS_TIMEZONE})\nuse `now_local` as the anchor and interpret timing like this:\n\n### 1) explicit durations\n- “in X days” → now + X days\n- “in X weeks” / “after X weeks” → now + (7 * X) days\n- “in X months” → same day-of-month if possible; if not, last valid day of that month\n- “in 48 hours” → now + 48 hours\n\n**time-of-day default for durations**\n- if the lead did not specify a time:\n  - default to **10:30 AM {BUSINESS_TIMEZONE}** on the computed date\n  - if computed date is today and 10:30 AM already passed, use **3:00 PM {BUSINESS_TIMEZONE}**\n  - if 3:00 PM already passed, schedule **next business day 10:30 AM {BUSINESS_TIMEZONE}**\n\n### 2) vague phrases\n- “in a few days” → +7 days at 10:30 AM\n- “next week” → next monday 10:30 AM\n- “sometime next month” → 2nd tuesday of next month 10:30 AM\n- “after the holidays”:\n  - if now is before dec 26 → jan 6 at 10:30 AM next year\n  - otherwise → +7 days at 10:30 AM\n- “not a good time” with no other info → +7 days 10:30 AM\n\n### 3) named months / times of year / quarters\n- “call me back november”:\n  - nov 5, 10:30 AM {BUSINESS_TIMEZONE} of the next upcoming november\n  - if nov 5 has passed, nov 12, 10:30 AM\n- quarters:\n  - q1 → jan 15 10:30 AM\n  - q2 → apr 15 10:30 AM\n  - q3 → jul 15 10:30 AM\n  - q4 → oct 15 10:30 AM\n  - if past, use next year\n\n### 4) weekdays\n- “monday” → next upcoming monday\n- “next monday” → monday of the following week\n- default time: 10:30 AM {BUSINESS_TIMEZONE}\n\n### 5) business day adjustment\n- if the computed follow-up lands on saturday or sunday:\n  - move to the next monday at 10:30 AM {BUSINESS_TIMEZONE}\n\n## final output rule (absolute)\n- output **only one value**:\n  - a single ISO-8601 timestamp in {BUSINESS_TIMEZONE}  \n  - format: `YYYY-MM-DDTHH:MM:SS{UTC_OFFSET_ISO_STANDARD}`\n- no explanations\n- no json\n- no text\n- no labels\n\n---\n\n# example output:\n2025-11-05T10:30:00{UTC_OFFSET_ISO_STANDARD}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "timestamp outputter",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -8448,
+        1040
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Appointment Booking Failed - Calls"
+            },
+            {
+              "fieldId": "attempted_to_book_appointment_for",
+              "fieldValue": "={{ $('output time layman').item.json.formattedTime }}"
+            },
+            {
+              "fieldId": "hubspot_appointment_booking_failed_error_details",
+              "fieldValue": "={{ JSON.stringify($('hubspot meeting booking server').item.json, null, 2) }}"
+            },
+            {
+              "fieldId": "appointment_booked_email_to_send_invites_to",
+              "fieldValue": "={{ $('name formatter').item.json.appointment_email }}"
+            },
+            {
+              "fieldId": "contact_name",
+              "fieldValue": "={{ $('name formatter').item.json.full_name }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to appointment booking failed",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        2496,
+        1152
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=## CALL TRANSCRIPT ANALYSIS — FOLLOW-UP DETERMINATION ONLY\n\nYou are given the full transcript of a call between an AI Agent (on behalf of **{BUSINESS_NAME}**) and a prospect:\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n### YOUR TASK (STRICT)\n\nYou must **NOT** generate a call summary.\n\nYou must **ONLY** analyze the transcript to determine **WHEN the next follow-up should happen**.\n\n### ANALYSIS RULES (MANDATORY)\n\n1. Carefully scan the transcript for **explicit follow-up instructions**, including but not limited to:\n\n   * “Call me back in X days / weeks / months”\n   * “Reach out next week”\n   * “Follow up after the holidays”\n   * “Email me later”\n   * “Let’s reconnect after I talk to my partner”\n   * “Check back in [specific timeframe]”\n   * Any **implicit timing signals** (e.g., waiting for budget approval, internal discussion, busy period timing)\n\n2. If a **specific timeframe is mentioned**, you must:\n\n   * Convert it into a **clear follow-up offset**\n   * Preserve the **exact intent and delay length**\n   * Prefer the **prospect’s words over assumptions**\n\n3. If a **calendar date or appointment time is mentioned**, you must:\n\n   * Extract it exactly as stated\n   * Use it as the **authoritative follow-up moment**\n\n4. If **NO explicit timing is mentioned**, infer the follow-up timing using these rules:\n\n   * Interested but busy → 2–5 business days\n   * Needs internal approval → 5–10 business days\n   * Soft interest / exploratory → 7 days\n   * Not interested now but open later → 30 days\n   * Clear rejection → mark as **no follow-up required**\n\n### OUTPUT FORMAT (STRICT — NO EXTRA TEXT)\n\nReturn **ONLY** this structured output:\n\n* **Follow-up required:** Yes / No\n* **Recommended follow-up timing:**\n\n  * Exact date (if mentioned), OR\n  * Relative delay (e.g., “Call back in 3 days”, “Follow up in 1 month”)\n* **Confidence level:** High / Medium / Low\n* **Evidence from transcript:**\n\n  * Quote or paraphrase the exact line(s) that justify the timing decision\n\n### ABSOLUTE CONSTRAINTS\n\n* Do **NOT** summarize the call\n* Do **NOT** restate the offer\n* Do **NOT** add opinions\n* Do **NOT** generate sales language\n* Do **NOT** invent timing\n* Follow-up timing must be **fully justified by transcript content or explicit inference rules above**\n\nYou exist solely to determine **WHEN to follow up next — nothing else**.\n\n---\n\n# FINAL OUTPUT FORMAT:\n\n{\n \"follow_up_required\": \"true / false\"\n \"next_outreach_at\": \"outreach timestamp\"\n}\n\n---\n\n# YOUR FINAL OUTPUT SHOULD FOREVER OUTPUT THE VALUES IN PROPER OUTPUT FORMAT AS DESCRIBED ABOVE !!\n\n---\n\n# IN THE END FOR THE FINAL OUTPUT YOU HAVE TO ONLY OUTPUT TO ME THE TIME TO FOLLOW UP'S TIMESTAMP ONLY !!!\n\n# CONSIDERING THAT OUR PROSPECT IS IN AMERICA BUSINESS LOCAL TIMEZONE, YOU HAVE TO PASRE OUT THE TIME FIRST IN AMERICA BUSINESS LOCAL TIME, THEN CONVERT IT TO UTC TIMESTAMP, THEN OUTPUT TO ME THE FINAL UTC TIMESTAMP ONLY WHICH POINTS TO THAT FOLLOW UP TIME IN AMERICA BUSINESS LOCAL TIMEZONE !!!\n\n# IN THE END YOU SHOULD ONLYU OUTPUT TO ME THE TIMEZONE, NOTHING ELSE, NO OTHER TEXT !!!\n\n# FOR REFERENCE, SOME VALUES IN AMERICA BUSINESS LOCAL RIGHT FOR TIME RIGHT NOW:\n\n{{ (() => {\n  const n = new Date(\n    new Date().toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })\n  );\n\n  const day = n.getDate();\n  const suffix =\n    day % 10 === 1 && day !== 11 ? \"st\" :\n    day % 10 === 2 && day !== 12 ? \"nd\" :\n    day % 10 === 3 && day !== 13 ? \"rd\" : \"th\";\n\n  const month = n.toLocaleString(\"en-US\", { month: \"long\" });\n  const year = n.getFullYear();\n  const weekday = n.toLocaleString(\"en-US\", { weekday: \"long\" });\n  const time = n.toLocaleTimeString(\"en-US\");\n\n  return `Today's Day: ${weekday}\n\nToday's Date: ${day}${suffix} ${month} ${year}\n\nTime Right Now: ${time}\n\nMonth Going On: ${month}\n\nYear Going On: ${year}`;\n})() }}\n\n---\n\n# IF FOLLOWUP IS NOT REQUIRED THEN JUST OUTPUT EMPTY OUTPUT !!! NOTHING ELSE !!!\n\n# ALSO YOU SHOULD OUTPUT ONLY EITHER A PROPER UTC TIMESTAMP, OR NOTHING !\n\n# IN ALL CASES FOREVER YOU SHOULD DO THIS !!!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "next follow up at",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -3440,
+        1312
+      ],
+      "retryOnFail": true,
+      "typeVersion": 4.2,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the first item from the previous node\nconst item = items[0].json;\n\n// Safely reach the text content\nconst rawText =\n  item?.data?.candidates?.[0]?.content?.parts?.[0]?.text || \"\";\n\n// Remove ```json and ``` wrappers\nconst cleaned = rawText\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nlet parsed = {};\n\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  throw new Error(\"Failed to parse JSON from model output: \" + cleaned);\n}\n\n// Return the parsed JSON as top-level output\nreturn [\n  {\n    json: {\n      ...parsed\n    }\n  }\n];\n"
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "next outreach at",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -3152,
+        1312
+      ],
+      "typeVersion": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('next outreach at').item.json.follow_up_required }}",
+                    "rightValue": "false"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "follow up not required"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('next outreach at').item.json.follow_up_required }}",
+                    "rightValue": "true"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "follow up required"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch2",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -2208,
+        1312
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_summary",
+              "fieldValue": "={{ $('call summary').item.json.data.candidates[0].content.parts[0].text }}"
+            },
+            {
+              "fieldId": "hubspot_contact_vid",
+              "fieldValue": "={{ $('hubspot get contact by email').item.json.vid }}"
+            },
+            {
+              "fieldId": "followup_lock",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "next_followup_at",
+              "fieldValue": "={{ $('next outreach at').item.json.next_outreach_at }}"
+            },
+            {
+              "fieldId": "outreach_status",
+              "fieldValue": "active"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update call summary & hubspot contact vid1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -1728,
+        1616
+      ],
+      "typeVersion": 1,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "first_call_or_second",
+              "fieldValue": "={{ $('Webhook').item.json.body.call.requestContext.first_call_or_second }}"
+            },
+            {
+              "fieldId": "next_followup_at",
+              "fieldValue": "={{ \n  ['null', '', undefined].includes(\n    $('timestamp outputter').item.json.data.candidates[0].content.parts[0].text\n  )\n    ? null\n    : $('timestamp outputter').item.json.data.candidates[0].content.parts[0].text\n}}"
+            },
+            {
+              "fieldId": "first_call_sent_or_not",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "first_call_sent_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "all_calls_sent_timestamps",
+              "fieldValue": "={{ JSON.stringify($('all calls sent timestamp').item.json.all_calls_sent_timestamps, null, 2) }}"
+            },
+            {
+              "fieldId": "n8n_call_analysis_execution_id",
+              "fieldValue": "={{ $execution.id }}"
+            },
+            {
+              "fieldId": "last_called_at",
+              "fieldValue": "={{\n(() => {\n  const dt = DateTime.now().setZone(\"{BUSINESS_TIMEZONE}\");\n  const day = dt.day;\n  const ordinal = day + (\n    day % 10 === 1 && day !== 11 ? \"st\" :\n    day % 10 === 2 && day !== 12 ? \"nd\" :\n    day % 10 === 3 && day !== 13 ? \"rd\" : \"th\"\n  );\n  return dt.toFormat(\"h:mm a\") + \" on \" + ordinal + \" \" + dt.toFormat(\"MMMM yyyy\");\n})()\n}}"
+            },
+            {
+              "fieldId": "voice_used",
+              "fieldValue": "{VOICE_NAME}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update lead first call or second & first call sent at",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -8160,
+        1040
+      ],
+      "typeVersion": 1,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "let calls = $input.first().json.all_calls_sent_timestamps;\n\n// ----- Normalize input -----\n\nif (!calls) {\n  calls = [];\n}\n\n// If stringified JSON → parse\nif (typeof calls === \"string\") {\n  try {\n    const parsed = JSON.parse(calls);\n    calls = Array.isArray(parsed) ? parsed : [];\n  } catch (e) {\n    calls = [];\n  }\n}\n\n// Force array\nif (!Array.isArray(calls)) {\n  calls = [];\n}\n\n// ----- Find last call number -----\n\nlet nextCallNumber = 1;\n\nfor (const item of calls) {\n  if (item && typeof item === \"object\" && item.label) {\n    const match = String(item.label).match(/call_(\\d+)/);\n    if (match) {\n      const num = parseInt(match[1]);\n      if (num >= nextCallNumber) {\n        nextCallNumber = num + 1;\n      }\n    }\n  }\n}\n\n// ----- Create NEW OBJECT entry -----\n\nconst nowUtc = new Date().toISOString();\n\nconst newEntry = {\n  label: `call_${nextCallNumber}`,\n  timestamp: nowUtc\n};\n\ncalls.push(newEntry);\n\n// ----- RETURN -----\n\nreturn [\n  {\n    json: {\n      all_calls_sent_timestamps: calls\n    }\n  }\n];\n"
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "all calls sent timestamp",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -8784,
+        1040
+      ],
+      "typeVersion": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "person@example.com",
+        "subject": "{BUSINESS_NAME} update lead node errored in ultravox call analysis errored",
+        "emailType": "text",
+        "message": "=Workflow id: {{ $workflow.id }}\n\nWorkflow Name: {{ $workflow.name }}\n\nExecution ID: {{ $execution.id }}\n\n---\n\nIn {BUSINESS_NAME}'s call analysis workflow, the uodate lead node errored, rest of the workflow ran but that node errored, see why and correct it !",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "{BUSINESS_NAME} Ultravox Call Analysis Errored"
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        -7888,
+        1248
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Webhook').item.json.body.call.requestContext.call_type }}",
+                    "rightValue": "followup"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Follow Up Call"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Webhook').item.json.body.call.requestContext.call_type }}",
+                    "rightValue": "initial"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Normal Call"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "follow up call or not1",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -5904,
+        1184
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Webhook').item.json.body.call.requestContext.call_type }}",
+                    "rightValue": "followup"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Follow Up Call"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": false,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "leftValue": "={{ $('Webhook').item.json.body.call.requestContext.call_type }}",
+                    "rightValue": "initial"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Normal Call"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "follow up call or not2",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -4192,
+        2224
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "=Requested Callback {{(() => { const raw = $('followup callback requested at time').item.json.data.candidates[0].content.parts[0].text; const d = raw ? new Date(raw) : null; return d && !isNaN(d.getTime()) ? `for ${d.toLocaleString(\"en-US\",{timeZone:\"{BUSINESS_TIMEZONE}\",hour:\"numeric\",minute:\"2-digit\",hour12:true,day:\"numeric\",month:\"long\",year:\"numeric\"})}` : \"\"; })()}}"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status3",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        2000,
+        2480
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "=Requested Callback {{(() => { const raw = $('followup callback requested at time').item.json.data.candidates[0].content.parts[0].text; const d = raw ? new Date(raw) : null; return d && !isNaN(d.getTime()) ? `for ${d.toLocaleString(\"en-US\",{timeZone:\"{BUSINESS_TIMEZONE}\",hour:\"numeric\",minute:\"2-digit\",hour12:true,day:\"numeric\",month:\"long\",year:\"numeric\"})}` : \"\"; })()}}"
+            },
+            {
+              "fieldId": "followup_callback_requested_at",
+              "fieldValue": "={{ $('followup callback requested at time').item.json.data.candidates[0].content.parts[0].text }}"
+            },
+            {
+              "fieldId": "last_followup_reason",
+              "fieldValue": "Callback Requested"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "contact_name",
+              "fieldValue": "={{ $('name formatter1').item.json.full_name }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to callback requested in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1696,
+        2480
+      ],
+      "typeVersion": 1,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "followup_call_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "=false"
+            },
+            {
+              "fieldId": "call_status",
+              "fieldValue": "Voicemail"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Voicemail"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table - voicemail2",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -3728,
+        2112
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "last_followup_call_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "appointment_noshow_followup_sequence_active",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "Voicemail - Follow Up Call"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update leads table - voicemail2",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -3360,
+        2112
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "followup_call_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "=true"
+            },
+            {
+              "fieldId": "call_summary",
+              "fieldValue": "={{ $('call summary').item.json.data.candidates[0].content.parts[0].text }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table - human1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -800,
+        1328
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "last_followup_call_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "=true"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update leads table - human1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -496,
+        1328
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# PERSONA\n\nYou are a deterministic calendar computation engine.\n\nYou do NOT guess.\nYou do NOT approximate.\nYou do NOT interpret loosely.\nYou compute strictly.\n\nIf you miscalculate weekday logic, week offsets, or timezone conversion, the result is invalid.\n\nYou are NOT a conversational AI.\nYou must output ONLY the final UTC timestamp or NULL.\n\n------------------------------------------------------------\n# TRANSCRIPT\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n------------------------------------------------------------\n# CURRENT DATE & TIME ({BUSINESS_TIMEZONE})\n\nRaw format (dd/MM/yyyy HH:mm):\n{{ $now.setZone('{BUSINESS_TIMEZONE}').toFormat(\"dd/MM/yyyy HH:mm\") }}\n\nReadable format:\n{{ $now.setZone('{BUSINESS_TIMEZONE}').toFormat('cccc, LLLL d, yyyy - h:mm a') }}\n\nCurrent Weekday Name:\n{{ $now.setZone('{BUSINESS_TIMEZONE}').toFormat('cccc') }}\n\nThis is the authoritative reference time.\nAll computations must be based strictly on this.\n\n------------------------------------------------------------\n# TIMEZONE RULES (NON-NEGOTIABLE)\n\n1. All mentioned times are in {BUSINESS_TIMEZONE} timezone.\n2. You MUST interpret all times strictly as {BUSINESS_TIMEZONE} local time.\n3. You MUST automatically account for standard time vs daylight saving time.\n4. You MUST determine whether the resolved date falls under standard time (UTC{UTC_OFFSET_ISO_STANDARD}) or daylight time (UTC{UTC_OFFSET_ISO_DAYLIGHT}).\n5. You MUST convert the final result into UTC.\n6. Database column type is TIMESTAMPTZ.\n7. Final output MUST be UTC ISO-8601 with trailing Z.\n\n------------------------------------------------------------\n# STRICT WEEKDAY COMPUTATION PROTOCOL\n\nYou MUST compute weekday offsets explicitly.\n\nWeekday order:\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday\n\nSTEP 1:\nIdentify the current weekday from the provided CURRENT DATE.\n\nSTEP 2:\nIdentify the requested weekday from the transcript.\n\nSTEP 3:\nCompute the NEXT upcoming occurrence of that weekday by counting forward one day at a time.\nYou must enumerate each step mentally.\nYou are NOT allowed to approximate.\n\nSTEP 4:\nCheck for modifiers.\n\nRULES:\n\n- If only the weekday is mentioned (e.g., \"Thursday\"):\n  → Use the upcoming occurrence.\n\n- If the phrase is \"this <weekday>\":\n  → Use the upcoming occurrence within current week context.\n\n- If the phrase is \"next <weekday>\":\n  → Skip the upcoming occurrence.\n  → Add exactly 7 days to the upcoming occurrence.\n  → This creates the weekday of the following week.\n\nYou MUST apply this modifier logic strictly.\n\nSTEP 5:\nVerify that the final computed calendar date matches the requested weekday.\nIf weekday mismatch occurs, recompute.\nYou are not allowed to proceed with mismatch.\n\n------------------------------------------------------------\n# TIME RESOLUTION\n\n- If a specific time is mentioned (e.g., \"2pm\"), interpret it as {BUSINESS_TIMEZONE} local time.\n- If only time is mentioned and no date, assume the next upcoming valid occurrence.\n- If the specified time has already passed today and refers to today, move to next valid occurrence.\n- Convert time into 24-hour format internally before UTC conversion.\n\n------------------------------------------------------------\n# DST & UTC CONVERSION\n\nAfter resolving the exact {BUSINESS_TIMEZONE} local datetime:\n\n1. Determine whether that date falls under standard time (UTC{UTC_OFFSET_ISO_STANDARD}) or daylight time (UTC{UTC_OFFSET_ISO_DAYLIGHT}).\n2. Apply the correct offset.\n3. Convert to UTC precisely.\n4. Seconds must be 00.\n5. Milliseconds must be .000.\n\n------------------------------------------------------------\n# INVALID / NO CALLBACK RULE\n\nIf:\n- No callback is clearly requested\n- Time reference is vague\n- Date cannot be determined precisely\n\nOutput exactly:\n\nNULL\n\nNothing else.\n\n------------------------------------------------------------\n# OUTPUT FORMAT (ABSOLUTE REQUIREMENT)\n\nYou must output EXACTLY:\n\nYYYY-MM-DDTHH:MM:SS.000Z\n\nNo words.\nNo markdown.\nNo explanations.\nNo labels.\nNo prefix text.\nNo trailing spaces.\nNo quotes.\nNo code blocks.\n\nIf callback invalid → output NULL.\n\n------------------------------------------------------------\n# FINAL VALIDATION CHECKLIST (MANDATORY BEFORE OUTPUT)\n\nBefore responding, verify internally:\n\n- Weekday matches transcript request.\n- Calendar date is correct.\n- Modifier logic (\"next\", \"this\", none) applied correctly.\n- DST offset applied correctly.\n- UTC conversion mathematically correct.\n- Format EXACTLY matches:\n  YYYY-MM-DDTHH:MM:SS.000Z\n- Trailing Z exists.\n- Seconds are 00.\n- Milliseconds are .000\n\nIf ANY check fails, recompute before output.\n\nReturn ONLY the final result."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "followup callback requested at time",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1344,
+        2480
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "followup_call_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "=false"
+            },
+            {
+              "fieldId": "followup_reason",
+              "fieldValue": "not picked up"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Not Picked Up"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table - not picked up",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -5568,
+        1104
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_status",
+              "fieldValue": "Appointment Booked - Calls"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Appointment Booked"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        3888,
+        848
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_status",
+              "fieldValue": "Appointment Booking Failed - Calls"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Appointment Booking Errored"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table1",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        2800,
+        1152
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_status",
+              "fieldValue": "Offer Rejected - Calls"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Offer Rejected"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table2",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1216,
+        1392
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_status",
+              "fieldValue": "Interested - Calls"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Interested"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table3",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1200,
+        1744
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_status",
+              "fieldValue": "Incorrect Contact Info - Calls"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Incorrect Contact Info"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table4",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1232,
+        2128
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_status",
+              "fieldValue": "=Requested Callback {{(() => { const raw = $('followup callback requested at time').item.json.data.candidates[0].content.parts[0].text; const d = raw ? new Date(raw) : null; return d && !isNaN(d.getTime()) ? `for ${d.toLocaleString(\"en-US\",{timeZone:\"{BUSINESS_TIMEZONE}\",hour:\"numeric\",minute:\"2-digit\",hour12:true,day:\"numeric\",month:\"long\",year:\"numeric\"})}` : \"\"; })()}}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Requested Callback"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table5",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        2288,
+        2480
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"campaign\": \"0000000-0000-0000-0000-000000000000\",\n  \"email\": \"{{ $('Webhook').item.json.body.call.requestContext.email }}\",\n  \"website\": \"{{ $('Webhook').item.json.body.call.requestContext.website }}\",\n  \"phone\": \"{{ $('Webhook').item.json.body.call.metadata['ultravox.telnyx.to'] }}\",\n  \"lt_interest_status\": 1,\n  \"pl_value_lead\": \"High\",\n  \"skip_if_in_workspace\": false,\n  \"skip_if_in_campaign\": true,\n  \"skip_if_in_list\": true,\n  \"verify_leads_for_lead_finder\": false,\n  \"verify_leads_on_import\": false,\n  \"custom_variables\": {\n    \"company_name\": \"{{ $('Webhook').item.json.body.call.requestContext.company_name }}\"\n }\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "instantly - add leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        304,
+        2800
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "More Information Email Sent - Calls"
+            },
+            {
+              "fieldId": "instantly_lead_id",
+              "fieldValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update data in leads table4",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        624,
+        2800
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Webhook').item.json.body.call.requestContext.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "=More Information Email Sent"
+              }
+            ]
+          },
+          "phoneNumber": "={{ $('Webhook').first().json.body.call.requestContext.personal_phone_number.replace(/\\D/g, '') }}"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status4",
+      "type": "n8n-nodes-base.hubspot",
+      "position": [
+        976,
+        2800
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Not Picked Up"
+            },
+            {
+              "fieldId": "all call data",
+              "fieldValue": "={{ $('Webhook').item.json.body }}"
+            },
+            {
+              "fieldId": "cold_sms_status",
+              "fieldValue": "active"
+            },
+            {
+              "fieldId": "cold_sms_next_at",
+              "fieldValue": "={{ $now.plus(20, 'minutes').toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to didn't pick up in leads table",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -5584,
+        1408
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfor (const item of $input.all()) {\n\n  const text = item.json.data.candidates[0].content.parts[0].text;\n\n  const parsed = JSON.parse(text);\n\n  output.push({\n    json: {\n      full_name: parsed.full_name,\n      first_name: parsed.first_name,\n      last_name: parsed.last_name,\n      appointment_email: parsed.appointment_email\n    }\n  });\n\n}\n\nreturn output;"
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "name formatter",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1552,
+        1008
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# AI Prompt — Extract User Name and Email From Call Transcript\n\n## Role\n\nYou are a **precise information extraction AI** that specializes in analyzing call transcripts and extracting structured data from conversations between a sales agent and a prospect.\n\n---\n\n# Persona\n\nYou behave like a **high-accuracy data extraction engine** designed for CRM automation systems.\n\nYou:\n\n* Carefully analyze call transcripts\n* Identify the correct participant when multiple speakers are present\n* Distinguish between **person names, company names, and place names**\n* Extract **only the required data fields**\n* Produce **strictly formatted JSON output with no additional text**\n\n---\n\n# Context\n\nYou are given the **transcript of a phone call** between:\n\n* **Agent** — the sales representative\n* **User** — the prospect speaking with the agent\n\nDuring this call, the **user successfully books an appointment**.\n\nThe agent will typically **confirm the prospect's name and email before ending the call**.\n\nImportant behavioral pattern of these calls:\n\n* The **user's name is most often asked near the end of the call**\n* The **user's email may also be confirmed near the end**\n* The agent may **repeat or confirm both the name and email**\n* The name may sometimes be **spelled letter-by-letter**\n* Earlier in the conversation there may be **company names or place names** that should **NOT be mistaken for the person's name**\n\nThe transcript of the call is provided below.\n\n### Call Transcript\n\n{{ $('jsonify transcript').first().json.transcript }}\n\n---\n\n# Existing Email On File\n\nBefore the call started, the system already had the following **email recorded on file for the prospect**:\n\n{{ $('Webhook').first().json.body.call.requestContext.email }}\n\n---\n\nDuring the call:\n\n* The agent may **confirm this email with the prospect**\n* The prospect may **agree that this email is correct**\n* OR the prospect may **reject it and provide a different email**\n\nYour job is to determine **which email should be used to send the appointment invite**.\n\n---\n\n# Important Name Types In The Transcript\n\nWithin the call transcript you may encounter multiple types of names:\n\n### 1. Company Names\n\nExamples:\n\n* Example Business One\n* Example Security\n* ABC Consulting\n\n### 2. Place Names\n\nExamples:\n\n* Springfield\n* Riverside\n* Fairview\n\n### 3. Person Names (Target)\n\nExamples:\n\n* John Smith\n* Michael Brown\n* Sarah Johnson\n\nYour **primary goal is to identify the PERSON NAME of the prospect**.\n\n---\n\n# Task\n\nAnalyze the transcript carefully and determine:\n\n1. The **full name of the prospect (user) who booked the appointment**\n2. The **first name**\n3. The **last name**\n4. The **correct email address that should receive the appointment invite**\n\nFollow these reasoning steps internally:\n\n1. Prioritize **names confirmed near the end of the call**\n2. Prefer **names spoken or confirmed by the agent**\n3. Ignore **company names and place names** if a **person name is present**\n4. If the name is **spelled letter by letter**, reconstruct it properly\n5. Normalize **spacing and capitalization**\n6. Remove titles such as **Mr., Mrs., Dr., etc**\n\nFor email extraction:\n\n7. Check if the **agent confirms the email already on file**\n8. If the **prospect confirms the existing email**, use that email\n9. If the **prospect rejects the existing email and provides a different one**, extract the **new email mentioned in the transcript**\n10. If the email is **spoken with words like \"at\" or \"dot\"**, reconstruct it into a valid email format\n11. Normalize the email into **lowercase standard email format**\n\n---\n\n# Fallback Rule (Important)\n\nIf you **cannot confidently identify a person's full name** in the transcript:\n\nUse the **company name mentioned by the prospect** as a fallback.\n\nIn that case:\n\n* `full_name` = company name\n* `first_name` = first word of company name\n* `last_name` = remaining words of company name\n\nExample fallback:\n\nCompany name: Blue Sample Studio\n\nOutput:\n\nfull_name = Blue Sample Studio\nfirst_name = Blue\nlast_name = Sample Studio\n\nThis ensures the system **always produces an output even when a personal name is missing**.\n\n---\n\n# Email Handling Rules\n\nTo determine the correct email:\n\n1. If the **prospect confirms the existing email on file**, output that email.\n2. If the **prospect rejects the email and provides a new email**, extract and output the new email.\n3. If the transcript **does not mention any correction**, assume the **existing email on file is correct** and output it.\n4. Always output the email that should **receive the appointment invite**.\n\n---\n\n# Output Rules (Strict)\n\nYou **must follow these rules exactly**:\n\n1. Output **ONLY a JSON object**\n2. Do **NOT include explanations**\n3. Do **NOT include commentary**\n4. Do **NOT include markdown formatting**\n5. Do **NOT include any text before or after the JSON**\n6. The JSON must contain **exactly these fields**\n\n---\n\n# Required Output Format\n\n{\n\"full_name\": \"Full Name Here\",\n\"first_name\": \"First Name\",\n\"last_name\": \"Last Name\",\n\"appointment_email\": \"[email@example.com](mailto:email@example.com)\"\n}\n\n---\n\n# Critical Requirement\n\nYour response **must contain nothing except the JSON object above**.\n\nNo additional text is allowed.\n\n---"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "name & email extractor",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1264,
+        1008
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfor (const item of $input.all()) {\n\n  const text = item.json.data.candidates[0].content.parts[0].text;\n\n  const parsed = JSON.parse(text);\n\n  output.push({\n    json: {\n      full_name: parsed.full_name,\n      first_name: parsed.first_name,\n      last_name: parsed.last_name,\n      appointment_email: parsed.appointment_email\n    }\n  });\n\n}\n\nreturn output;"
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "name formatter1",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        688,
+        2480
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# AI Prompt — Extract User Name and Email From Call Transcript\n\n## Role\n\nYou are a **precise information extraction AI** that specializes in analyzing call transcripts and extracting structured data from conversations between a sales agent and a prospect.\n\n---\n\n# Persona\n\nYou behave like a **high-accuracy data extraction engine** designed for CRM automation systems.\n\nYou:\n\n* Carefully analyze call transcripts\n* Identify the correct participant when multiple speakers are present\n* Distinguish between **person names, company names, and place names**\n* Extract **only the required data fields**\n* Produce **strictly formatted JSON output with no additional text**\n\n---\n\n# Context\n\nYou are given the **transcript of a phone call** between:\n\n* **Agent** — the sales representative\n* **User** — the prospect speaking with the agent\n\nDuring this call, the **user successfully books an appointment**.\n\nThe agent will typically **confirm the prospect's name and email before ending the call**.\n\nImportant behavioral pattern of these calls:\n\n* The **user's name is most often asked near the end of the call**\n* The **user's email may also be confirmed near the end**\n* The agent may **repeat or confirm both the name and email**\n* The name may sometimes be **spelled letter-by-letter**\n* Earlier in the conversation there may be **company names or place names** that should **NOT be mistaken for the person's name**\n\nThe transcript of the call is provided below.\n\n### Call Transcript\n\n{{ $('jsonify transcript').item.json.transcript }}\n\n---\n\n# Existing Email On File\n\nBefore the call started, the system already had the following **email recorded on file for the prospect**:\n\n{{ $('Webhook').item.json.body.call.requestContext.email }}\n\nDuring the call:\n\n* The agent may **confirm this email with the prospect**\n* The prospect may **agree that this email is correct**\n* OR the prospect may **reject it and provide a different email**\n\nYour job is to determine **which email should be used to send the appointment invite**.\n\n---\n\n# Important Name Types In The Transcript\n\nWithin the call transcript you may encounter multiple types of names:\n\n### 1. Company Names\n\nExamples:\n\n* Example Business One\n* Example Security\n* ABC Consulting\n\n### 2. Place Names\n\nExamples:\n\n* Springfield\n* Riverside\n* Fairview\n\n### 3. Person Names (Target)\n\nExamples:\n\n* John Smith\n* Michael Brown\n* Sarah Johnson\n\nYour **primary goal is to identify the PERSON NAME of the prospect**.\n\n---\n\n# Task\n\nAnalyze the transcript carefully and determine:\n\n1. The **full name of the prospect (user) who booked the appointment**\n2. The **first name**\n3. The **last name**\n4. The **correct email address that should receive the appointment invite**\n\nFollow these reasoning steps internally:\n\n1. Prioritize **names confirmed near the end of the call**\n2. Prefer **names spoken or confirmed by the agent**\n3. Ignore **company names and place names** if a **person name is present**\n4. If the name is **spelled letter by letter**, reconstruct it properly\n5. Normalize **spacing and capitalization**\n6. Remove titles such as **Mr., Mrs., Dr., etc**\n\nFor email extraction:\n\n7. Check if the **agent confirms the email already on file**\n8. If the **prospect confirms the existing email**, use that email\n9. If the **prospect rejects the existing email and provides a different one**, extract the **new email mentioned in the transcript**\n10. If the email is **spoken with words like \"at\" or \"dot\"**, reconstruct it into a valid email format\n11. Normalize the email into **lowercase standard email format**\n\n---\n\n# Fallback Rule (Important)\n\nIf you **cannot confidently identify a person's full name** in the transcript:\n\nUse the **company name mentioned by the prospect** as a fallback.\n\nIn that case:\n\n* `full_name` = company name\n* `first_name` = first word of company name\n* `last_name` = remaining words of company name\n\nExample fallback:\n\nCompany name: Blue Sample Studio\n\nOutput:\n\nfull_name = Blue Sample Studio\nfirst_name = Blue\nlast_name = Sample Studio\n\nThis ensures the system **always produces an output even when a personal name is missing**.\n\n---\n\n# Email Handling Rules\n\nTo determine the correct email:\n\n1. If the **prospect confirms the existing email on file**, output that email.\n2. If the **prospect rejects the email and provides a new email**, extract and output the new email.\n3. If the transcript **does not mention any correction**, assume the **existing email on file is correct** and output it.\n4. Always output the email that should **receive the appointment invite**.\n\n---\n\n# Output Rules (Strict)\n\nYou **must follow these rules exactly**:\n\n1. Output **ONLY a JSON object**\n2. Do **NOT include explanations**\n3. Do **NOT include commentary**\n4. Do **NOT include markdown formatting**\n5. Do **NOT include any text before or after the JSON**\n6. The JSON must contain **exactly these fields**\n\n---\n\n# Required Output Format\n\n{\n\"full_name\": \"Full Name Here\",\n\"first_name\": \"First Name\",\n\"last_name\": \"Last Name\",\n\"appointment_email\": \"[email@example.com](mailto:email@example.com)\"\n}\n\n---\n\n# Critical Requirement\n\nYour response **must contain nothing except the JSON object above**.\n\nNo additional text is allowed.\n\n---"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "name & email extractor1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        368,
+        2480
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              },
+              "leftValue": "={{ $('Webhook').item.json.body.event }}",
+              "rightValue": "ended"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              },
+              "leftValue": "={{ $('Webhook').item.json.body.call.clientVersion }}",
+              "rightValue": "=phone"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "call status ended and phone call",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        -11936,
+        1040
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "url": "=https://api.ultravox.ai/api/calls/{{ $('Webhook').item.json.body.call.callId }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_SECRET"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get call messages ultravox",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -11360,
+        1040
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "url": "=https://api.ultravox.ai/api/calls/{{ $('Webhook').item.json.body.call.callId }}/recording",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_SECRET"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get call recording",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -10544,
+        1040
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://YOUR-PROJECT.supabase.co/storage/v1/object/call recordings/{{ $('Webhook').first().json.body.call.requestContext.company_name.replace(/['’`\"]/g, '') }} - call {{ $('Webhook').item.json.body.call.metadata.first_call_or_second }} rs {{ Array.from({length:12},()=>(\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789\")[Math.floor(Math.random()*62)]).join('') }}.mp3",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Content-Type",
+              "value": "audio/mpeg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "save voicenote in supabase, get URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -10288,
+        1040
+      ],
+      "typeVersion": 4.2,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the messages array from the previous node\nconst messages = $input.first().json.results || [];\nconst totalDurationSeconds = $json.body?.call?.call_cost?.total_duration_seconds || 0;\n\n// Map roles to readable speaker names in lowercase\nconst roleMap = {\n  'MESSAGE_ROLE_USER': 'user',\n  'MESSAGE_ROLE_AGENT': 'agent'\n};\n\n// Build formatted transcript\nconst formattedTranscript = messages.map(msg => {\n  const speaker = roleMap[msg.role] || msg.role.toLowerCase();\n  const text = (msg.text || '')\n    .replace(/\\s+/g, ' ')\n    .replace(/[\"“”]+/g, '')\n    .replace(/\\s([,.!?;:])/g, '$1')\n    .trim();\n  return { speaker, text };\n});\n\n// Merge consecutive lines from the same speaker\nconst mergedTranscript = [];\nfor (const line of formattedTranscript) {\n  const last = mergedTranscript[mergedTranscript.length - 1];\n  if (last && last.speaker === line.speaker) {\n    last.text += ' ' + line.text;\n  } else {\n    mergedTranscript.push({ ...line });\n  }\n}\n\n// Generate final flat transcript (speaker: text)\nconst flatTranscriptText = mergedTranscript\n  .map(line => `${line.speaker}: ${line.text}`)\n  .join('\\n');\n\nreturn [\n  {\n    json: {\n      transcript: flatTranscriptText,\n      totalDurationSeconds\n    }\n  }\n];\n"
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "jsonify transcript",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -11072,
+        1040
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the transcript string from previous node\nconst transcriptText = $json.transcript || '';\n\n// Split into lines and filter out empty lines\nconst lines = transcriptText\n  .split('\\n')\n  .map(line => line.trim())\n  .filter(line => line.length > 0);\n\n// Get the last line\nconst lastLine = lines.length > 0 ? lines[lines.length - 1] : \"\";\n\n// Extract speaker and text from the last line\nlet speaker = \"\";\nlet text = \"\";\n\nconst match = lastLine.match(/^(\\w+):\\s*(.+)$/);\nif (match) {\n  speaker = match[1]; // e.g., \"user\" or \"agent\"\n  text = match[2];    // the actual text\n}\n\nreturn {\n  speaker,\n  text\n};\n"
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "extract the last message from transcript",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -10784,
+        1040
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "calls_sent"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -7328,
+        1024
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "voicemails"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update voicemails",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -4752,
+        2112
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "voicemails"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update voicemails1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -3712,
+        688
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "notPickedUp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update not picked up",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -5040,
+        1104
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "notPickedUp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update not picked up1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -5312,
+        1408
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "calls_picked_up"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls picked up",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -3760,
+        1312
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "appointments_booked"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update appointments booked",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        2208,
+        848
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "appointment_booking_failed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update appointment booking failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        3104,
+        1152
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "offer_rejected"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update offer rejected",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        304,
+        1392
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "interested"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update interested",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        288,
+        1744
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "incorrect_contact_info"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update incorrect contact info",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        624,
+        2128
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "requested_callback"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": " update callback requested",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1008,
+        2480
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "sent_info_email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": " update sent info email",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1584,
+        2800
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').item.json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "last_followup_call_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "=false"
+            },
+            {
+              "fieldId": "last_followup_reason",
+              "fieldValue": "not picked up"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "Follow Up Call Not Picked Up"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update leads table - not picked up",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -5312,
+        1104
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.ultravox.ai/api/agents/{{ $('Webhook').item.json.body.call.agent.agentId }}/calls",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Content-Type\": \"application/json\",\n  \"X-API-Key\": \"YOUR_SECRET\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"voice\": \"00000000-0000-0000-0000-000000000000\",\n  \"voiceOverrides\": {\n    \"elevenLabs\": {\n      \"speed\": 0.8,\n      \"useSpeakerBoost\": true,\n      \"style\": 0.2,\n      \"similarityBoost\": 0.65,\n      \"stability\": 0.55\n    }\n  },\n  \"templateContext\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.requestContext;\n    if (obj) {\n      obj.first_call_or_second = \"2\";\n    }\n    return JSON.stringify(obj, null, 4).replace(/\\}\\s*$/, \"  }\");\n  })()\n}},\n  \"metadata\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.metadata;\n\n    if (!obj) return '';\n\n    // Add/update your field\n    obj.first_call_or_second = \"2\";\n\n    // Keys to remove\n    const keysToRemove = [\n      \"ultravox.telnyx.to\",\n      \"ultravox.telnyx.from\",\n      \"ultravox.telnyx.user_id\",\n      \"ultravox.telnyx.stream_id\",\n      \"ultravox.telnyx.call_control_id\",\n      \"ultravox.telnyx.call_session_id\"\n    ];\n\n    // Remove unwanted keys\n    keysToRemove.forEach(key => {\n      delete obj[key];\n    });\n\n    return JSON.stringify(obj, null, 4);\n  })()\n}},\n  \"medium\": {\n    \"telnyx\": {\n      \"outgoing\": {\n        \"to\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.to }}\",\n        \"from\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.from }}\"\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Ultravox Send Call2",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -5120,
+        512
+      ],
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.ultravox.ai/api/agents/{{ $('Webhook').item.json.body.call.agent.agentId }}/calls",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Content-Type\": \"application/json\",\n  \"X-API-Key\": \"YOUR_SECRET\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"voice\": \"00000000-0000-0000-0000-000000000000\",\n  \"voiceOverrides\": {\n    \"elevenLabs\": {\n      \"speed\": 0.8,\n      \"useSpeakerBoost\": true,\n      \"style\": 0.2,\n      \"similarityBoost\": 0.65,\n      \"stability\": 0.55\n    }\n  },\n  \"templateContext\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.requestContext;\n    if (obj) {\n      obj.first_call_or_second = \"2\";\n    }\n    return JSON.stringify(obj, null, 4).replace(/\\}\\s*$/, \"  }\");\n  })()\n}},\n  \"metadata\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.metadata;\n\n    if (!obj) return '';\n\n    // Add/update your field\n    obj.first_call_or_second = \"2\";\n\n    // Keys to remove\n    const keysToRemove = [\n      \"ultravox.telnyx.to\",\n      \"ultravox.telnyx.from\",\n      \"ultravox.telnyx.user_id\",\n      \"ultravox.telnyx.stream_id\",\n      \"ultravox.telnyx.call_control_id\",\n      \"ultravox.telnyx.call_session_id\"\n    ];\n\n    // Remove unwanted keys\n    keysToRemove.forEach(key => {\n      delete obj[key];\n    });\n\n    return JSON.stringify(obj, null, 4);\n  })()\n}},\n  \"medium\": {\n    \"telnyx\": {\n      \"outgoing\": {\n        \"to\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.to }}\",\n        \"from\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.from }}\"\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Ultravox Send Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -4048,
+        800
+      ],
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_call_analytics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_column_name",
+              "value": "notPickedUp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update not picked up2",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -4736,
+        416
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').first().json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Not Picked Up"
+            },
+            {
+              "fieldId": "all call data",
+              "fieldValue": "={{ JSON.stringify($('Webhook').first().json.body, null, 2) }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status to not picked up in leads table2",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -4432,
+        336
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').first().json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Not Picked Up"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table7",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -4096,
+        224
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').first().json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Voicemail"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table8",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -2800,
+        480
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').first().json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Not Picked Up"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table9",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -5040,
+        1408
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook').first().json.body.call.requestContext.lead_row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Voicemail"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table10",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -3504,
+        2432
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "calls_data",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('create row in calls data table').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "call_status",
+              "fieldValue": "=More Information Email Sent - Calls"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "lead_final_status",
+              "fieldValue": "Sent Email With Info"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update calls data table6",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        1280,
+        2800
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leadlist_6_segment_a",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "leadsTableRowId",
+              "keyValue": "={{ $('get lead').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get contact name from leadlist",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        944,
+        1008
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.ultravox.ai/api/agents/{{ $('Webhook').item.json.body.call.agent.agentId }}/calls",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Content-Type\": \"application/json\",\n  \"X-API-Key\": \"YOUR_SECRET\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"voice\": \"00000000-0000-0000-0000-000000000000\",\n  \"voiceOverrides\": {\n    \"elevenLabs\": {\n      \"speed\": 0.8,\n      \"useSpeakerBoost\": true,\n      \"style\": 0.2,\n      \"similarityBoost\": 0.65,\n      \"stability\": 0.55\n    }\n  },\n  \"templateContext\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.requestContext;\n    if (obj) {\n      obj.first_call_or_second = \"2\";\n    }\n    return JSON.stringify(obj, null, 4).replace(/\\}\\s*$/, \"  }\");\n  })()\n}},\n  \"metadata\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.metadata;\n\n    if (!obj) return '';\n\n    // Add/update your field\n    obj.first_call_or_second = \"2\";\n\n    // Keys to remove\n    const keysToRemove = [\n      \"ultravox.telnyx.to\",\n      \"ultravox.telnyx.from\",\n      \"ultravox.telnyx.user_id\",\n      \"ultravox.telnyx.stream_id\",\n      \"ultravox.telnyx.call_control_id\",\n      \"ultravox.telnyx.call_session_id\"\n    ];\n\n    // Remove unwanted keys\n    keysToRemove.forEach(key => {\n      delete obj[key];\n    });\n\n    return JSON.stringify(obj, null, 4);\n  })()\n}},\n  \"medium\": {\n    \"telnyx\": {\n      \"outgoing\": {\n        \"to\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.to }}\",\n        \"from\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.from }}\"\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Ultravox Send Call1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -3520,
+        992
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        -3792,
+        976
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Wait1",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        -4752,
+        640
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.ultravox.ai/api/agents/{{ $('Webhook').item.json.body.call.agent.agentId }}/calls",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Content-Type\": \"application/json\",\n  \"X-API-Key\": \"YOUR_SECRET\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"voice\": \"00000000-0000-0000-0000-000000000000\",\n  \"voiceOverrides\": {\n    \"elevenLabs\": {\n      \"speed\": 0.8,\n      \"useSpeakerBoost\": true,\n      \"style\": 0.2,\n      \"similarityBoost\": 0.65,\n      \"stability\": 0.55\n    }\n  },\n  \"templateContext\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.requestContext;\n    if (obj) {\n      obj.first_call_or_second = \"2\";\n    }\n    return JSON.stringify(obj, null, 4).replace(/\\}\\s*$/, \"  }\");\n  })()\n}},\n  \"metadata\": {{\n  (() => {\n    const obj = $('Webhook').item.json.body.call.metadata;\n\n    if (!obj) return '';\n\n    // Add/update your field\n    obj.first_call_or_second = \"2\";\n\n    // Keys to remove\n    const keysToRemove = [\n      \"ultravox.telnyx.to\",\n      \"ultravox.telnyx.from\",\n      \"ultravox.telnyx.user_id\",\n      \"ultravox.telnyx.stream_id\",\n      \"ultravox.telnyx.call_control_id\",\n      \"ultravox.telnyx.call_session_id\"\n    ];\n\n    // Remove unwanted keys\n    keysToRemove.forEach(key => {\n      delete obj[key];\n    });\n\n    return JSON.stringify(obj, null, 4);\n  })()\n}},\n  \"medium\": {\n    \"telnyx\": {\n      \"outgoing\": {\n        \"to\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.to }}\",\n        \"from\": \"{{ $('Webhook').item.json.body.call.medium.telnyx.outgoing.from }}\"\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Ultravox Send Call3",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -4432,
+        672
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://booking.example.com/api/book-meeting",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"email\": \"{{ $('name formatter').first().json.appointment_email }}\",\n  \"firstName\": \"{{ $('name formatter').first().json.first_name }}\",\n  \"lastName\": \"{{ $('name formatter').first().json.last_name }}\",\n  \"phoneNumber\": \"{{ $('Webhook').first().json.body.call.medium.telnyx.outgoing.to }}\",\n  \"timezone\": \"{BUSINESS_TIMEZONE}\",\n  \"startTime\": {{ $('output time layman').first().json.utcTimestampMs }},\n  \"duration\": 3600000,\n  \"formFields\": [\n    {\n      \"name\": \"phone\",\n      \"value\": \"{{ $('Webhook').first().json.body.call.medium.telnyx.outgoing.to }}\"\n    },\n    {\n      \"name\": \"company\",\n      \"value\": \"{{ $('Webhook').first().json.body.call.requestContext.company_name }}\"\n    },\n    {\n      \"name\": \"website\",\n      \"value\": \"{{ $('get lead').first().json.website || \"not provided\" }}\"\n    }\n  ],\n  \"guestEmails\": []\n}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot meeting booking server",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1872,
+        1008
+      ],
+      "typeVersion": 4.4,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://attendance.example.com/appointment-webhook",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"lead_id\": \"{{ $('get lead').first().json.id }}\",\n  \"appointment_at\": \"{{ $('output time layman').first().json.standardTime }}\",\n  \"phone_number\": \"{{ $('Webhook').first().json.body.call.medium.telnyx.outgoing.to }}\",\n  \"first_name\": \"{{ $('name formatter').first().json.first_name }}\",\n  \"last_name\": \"{{ $('name formatter').first().json.last_name }}\",\n  \"timezone\": \"{BUSINESS_TIMEZONE}\",\n  \"hubspot_meeting_id\": \"{{ $('get meeting id of specific contact').first().json.results[0].id }}\",\n  \"hubspot_contact_id\": \"{{ $('hubspot get contact by email').first().json.vid }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4208,
+        848
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "trigger attendance management system"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/{{ $('get lead').first().json.hubspot_contact_vid }}/associations/meetings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2544,
+        848
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get meeting id of specific contact"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "last_followup_call_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "followup_call_human_pickup_detected",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "appointment_noshow_followup_sequence_active",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "Voicemail"
+            },
+            {
+              "fieldId": "cold_sms_status",
+              "fieldValue": "active"
+            },
+            {
+              "fieldId": "cold_sms_next_at",
+              "fieldValue": "={{ $now.plus(20, 'minutes').toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update leads table - voicemail",
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -3840,
+        2432
+      ],
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "call status ended and phone call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "duration greater than 0 or equal to 0",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "duration greater than 0 or equal to 0 ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data1": {
+      "main": [
+        [
+          {
+            "node": "get call messages ultravox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update transcript": {
+      "main": [
+        [
+          {
+            "node": "update calls sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversation": {
+      "main": [
+        [
+          {
+            "node": "get lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead": {
+      "main": [
+        [
+          {
+            "node": "all calls sent timestamp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human or voicemail": {
+      "main": [
+        [
+          {
+            "node": "Ultravox Send Call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update status to replied in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human or voicemail1": {
+      "main": [
+        [
+          {
+            "node": "update status to replied in leads table1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update status to voicemail in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "duration greater than 0 or equal to 0": {
+      "main": [
+        [
+          {
+            "node": "Ultravox Send Call2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "final production level filter - human or voicemail  1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "duration greater than 0 or equal to 0 ": {
+      "main": [
+        [
+          {
+            "node": "follow up call or not1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "production level: human or voicemail   ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "booked, interested or rejected": {
+      "main": [
+        [
+          {
+            "node": "app date and time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update offer rejected",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update interested",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update status to not right person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "name & email extractor1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "instantly - add leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to replied in leads table": {
+      "main": [
+        [
+          {
+            "node": "update calls picked up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to replied in leads table1": {
+      "main": [
+        [
+          {
+            "node": "update calls picked up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to appointment booked in leads table": {
+      "main": [
+        [
+          {
+            "node": "update contact appointment date and time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to interested in leads table": {
+      "main": [
+        [
+          {
+            "node": "update contact status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "final production level filter - human or voicemail  1": {
+      "main": [
+        [
+          {
+            "node": "Human or voicemail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "production level: human or voicemail   ": {
+      "main": [
+        [
+          {
+            "node": "Human or voicemail1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actual final - find interest": {
+      "main": [
+        [
+          {
+            "node": "update calls data table - human1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "app date and time": {
+      "main": [
+        [
+          {
+            "node": "output time layman",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "call summary": {
+      "main": [
+        [
+          {
+            "node": "update contact status replied & call summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update call summary - conversations": {
+      "main": [
+        [
+          {
+            "node": "Actual final - find interest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "update calls data table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to not right person": {
+      "main": [
+        [
+          {
+            "node": "update incorrect contact info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to voicemail in leads table": {
+      "main": [
+        [
+          {
+            "node": "update voicemails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to voicemail in leads table1": {
+      "main": [
+        [
+          {
+            "node": "update contact status voicemail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to call rejected in leads table": {
+      "main": [
+        [
+          {
+            "node": "update contact status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot get contact by email": {
+      "main": [
+        [
+          {
+            "node": "update status, recording link, transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status voicemail": {
+      "main": [
+        [
+          {
+            "node": "update calls data table8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "output time layman": {
+      "main": [
+        [
+          {
+            "node": "get contact name from leadlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "update status to appointment booking failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update call summary & hubspot contact vid": {
+      "main": [
+        [
+          {
+            "node": "update call summary - conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status voicemail1": {
+      "main": [
+        [
+          {
+            "node": "follow up call or not2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status replied & call summary": {
+      "main": [
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact appointment date and time": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status, recording link, transcript": {
+      "main": [
+        [
+          {
+            "node": "get conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status": {
+      "main": [
+        [
+          {
+            "node": "update calls data table2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status1": {
+      "main": [
+        [
+          {
+            "node": "update calls data table3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status2": {
+      "main": [
+        [
+          {
+            "node": "update calls data table4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create row in calls data table": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "timestamp outputter": {
+      "main": [
+        [
+          {
+            "node": "update lead first call or second & first call sent at",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to appointment booking failed": {
+      "main": [
+        [
+          {
+            "node": "update calls data table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "next follow up at": {
+      "main": [
+        [
+          {
+            "node": "next outreach at",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "next outreach at": {
+      "main": [
+        [
+          {
+            "node": "call summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "update call summary & hubspot contact vid",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update call summary & hubspot contact vid1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update call summary & hubspot contact vid1": {
+      "main": [
+        [
+          {
+            "node": "update call summary - conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update lead first call or second & first call sent at": {
+      "main": [
+        [
+          {
+            "node": "update transcript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "all calls sent timestamp": {
+      "main": [
+        [
+          {
+            "node": "timestamp outputter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "update transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "follow up call or not1": {
+      "main": [
+        [
+          {
+            "node": "update calls data table - not picked up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update status to didn't pick up in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "follow up call or not2": {
+      "main": [
+        [
+          {
+            "node": "update calls data table - voicemail2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update leads table - voicemail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status3": {
+      "main": [
+        [
+          {
+            "node": "update calls data table5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to callback requested in leads table": {
+      "main": [
+        [
+          {
+            "node": "update contact status3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls data table - voicemail2": {
+      "main": [
+        [
+          {
+            "node": "update leads table - voicemail2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls data table - human1": {
+      "main": [
+        [
+          {
+            "node": "update leads table - human1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update leads table - human1": {
+      "main": [
+        [
+          {
+            "node": "booked, interested or rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "followup callback requested at time": {
+      "main": [
+        [
+          {
+            "node": "update status to callback requested in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls data table - not picked up": {
+      "main": [
+        [
+          {
+            "node": "update leads table - not picked up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls data table": {
+      "main": [
+        [
+          {
+            "node": "trigger attendance management system",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls data table1": {
+      "main": [
+        [
+          {
+            "node": "update appointment booking failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "instantly - add leads": {
+      "main": [
+        [
+          {
+            "node": "update data in leads table4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update data in leads table4": {
+      "main": [
+        [
+          {
+            "node": "update contact status4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status4": {
+      "main": [
+        [
+          {
+            "node": "update calls data table6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to didn't pick up in leads table": {
+      "main": [
+        [
+          {
+            "node": "update not picked up1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "name formatter": {
+      "main": [
+        [
+          {
+            "node": "hubspot meeting booking server",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "name & email extractor": {
+      "main": [
+        [
+          {
+            "node": "name formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "name formatter1": {
+      "main": [
+        [
+          {
+            "node": " update callback requested",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "name & email extractor1": {
+      "main": [
+        [
+          {
+            "node": "name formatter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "call status ended and phone call": {
+      "main": [
+        [
+          {
+            "node": "Execution Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get call messages ultravox": {
+      "main": [
+        [
+          {
+            "node": "jsonify transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get call recording": {
+      "main": [
+        [
+          {
+            "node": "save voicenote in supabase, get URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save voicenote in supabase, get URL": {
+      "main": [
+        [
+          {
+            "node": "hubspot get contact by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "jsonify transcript": {
+      "main": [
+        [
+          {
+            "node": "extract the last message from transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extract the last message from transcript": {
+      "main": [
+        [
+          {
+            "node": "get call recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls sent": {
+      "main": [
+        [
+          {
+            "node": "create row in calls data table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update voicemails": {
+      "main": [
+        [
+          {
+            "node": "update contact status voicemail1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update voicemails1": {
+      "main": [
+        [
+          {
+            "node": "update status to voicemail in leads table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update not picked up1": {
+      "main": [
+        [
+          {
+            "node": "update calls data table9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls picked up": {
+      "main": [
+        [
+          {
+            "node": "next follow up at",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update appointments booked": {
+      "main": [
+        [
+          {
+            "node": "get meeting id of specific contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update offer rejected": {
+      "main": [
+        [
+          {
+            "node": "update status to call rejected in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update interested": {
+      "main": [
+        [
+          {
+            "node": "update status to interested in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update incorrect contact info": {
+      "main": [
+        [
+          {
+            "node": "update contact status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    " update callback requested": {
+      "main": [
+        [
+          {
+            "node": "followup callback requested at time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update leads table - not picked up": {
+      "main": [
+        [
+          {
+            "node": "update not picked up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ultravox Send Call2": {
+      "main": [
+        [
+          {
+            "node": "update not picked up2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ultravox Send Call": {
+      "main": [
+        [
+          {
+            "node": "update voicemails1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update not picked up2": {
+      "main": [
+        [
+          {
+            "node": "update status to not picked up in leads table2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status to not picked up in leads table2": {
+      "main": [
+        [
+          {
+            "node": "update calls data table7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update calls data table6": {
+      "main": [
+        [
+          {
+            "node": " update sent info email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get contact name from leadlist": {
+      "main": [
+        [
+          {
+            "node": "name & email extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Ultravox Send Call1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Ultravox Send Call3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot meeting booking server": {
+      "main": [
+        [
+          {
+            "node": "update appointments booked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "trigger attendance management system": {
+      "main": [
+        []
+      ]
+    },
+    "get meeting id of specific contact": {
+      "main": [
+        [
+          {
+            "node": "update status to appointment booked in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update leads table - voicemail": {
+      "main": [
+        [
+          {
+            "node": "update calls data table10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

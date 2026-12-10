@@ -1,0 +1,145 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000295",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        4928,
+        2832
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://YOUR-PROJECT.supabase.co/rest/v1/rpc/get_due_no_show_followups_sms",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"apikey\": \"YOUR_SECRET\",\n  \"Authorization\": \"Bearer YOUR_SECRET\",\n  \"Content-Type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000296",
+      "name": "call function - get leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        5280,
+        2832
+      ],
+      "typeVersion": 4.3
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000297",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        5552,
+        2832
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/trigger-noshow-followup-sms-sending",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "lead_id",
+              "value": "={{ $('Loop Over Items').item.json.lead_id }}"
+            },
+            {
+              "name": "step_number",
+              "value": "={{ $('Loop Over Items').item.json.step_number }}"
+            },
+            {
+              "name": "step_day_number",
+              "value": "={{ $('Loop Over Items').item.json.step_day_number }}"
+            },
+            {
+              "name": "action_type",
+              "value": "sms"
+            },
+            {
+              "name": "action_timestamp_tz",
+              "value": "={{ $('Loop Over Items').item.json.action_timestamptz }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000298",
+      "name": "start flow",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        5920,
+        2832
+      ],
+      "typeVersion": 4.4
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "call function - get leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "call function - get leads": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "start flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "start flow": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

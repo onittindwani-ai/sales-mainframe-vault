@@ -1,0 +1,3408 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "email-reply-received-leadlist2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -624,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "email reply recieved"
+    },
+    {
+      "parameters": {
+        "url": "https://api.instantly.ai/api/v2/emails",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "campaign_id",
+              "value": "={{ $('email reply recieved').item.json.body.campaign_id }}"
+            },
+            {
+              "name": "eaccount",
+              "value": "={{ $('email reply recieved').item.json.body.email_account }}"
+            },
+            {
+              "name": "email_type",
+              "value": "received"
+            },
+            {
+              "name": "lead",
+              "value": "={{ $('email reply recieved').item.json.body.lead_email }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4672,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Get Email UUID (To Reply)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/emails/reply",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"eaccount\": \"{{ $('email reply recieved').first().json.body.email_account }}\",\n  \"reply_to_uuid\": \"{{ $('Get Email UUID (To Reply)').item.json.body.items[0].id }}\",\n  \"subject\": \"{{ $('Get Email UUID (To Reply)').first().json.body.items[0].subject }}\",\n  \"body\": {\n    \"html\": {{ JSON.stringify($('email body').item.json.emailBodyHtml) }},\n    \"text\": {{ JSON.stringify($('email body').item.json.emailBodyText) }}\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4960,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Reply"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6032,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $('email reply recieved').item.json.body.lead_email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        32,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get lead",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "email_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "replied",
+              "fieldValue": "={{ Number($json.replied) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6304,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update email analytics"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_replied_to",
+              "fieldValue": "=true"
+            },
+            {
+              "fieldId": "replied_to_emails_count",
+              "fieldValue": "={{ Number($('get lead').item.json.replied_to_emails_count) + 1 }}"
+            },
+            {
+              "fieldId": "all_replied_to_messages",
+              "fieldValue": "={{ $('get lead').item.json.all_replied_to_messages + \"\\n\\n\\nReceived:\\n\" + $('email reply recieved').item.json.body.reply_text_snippet }}"
+            },
+            {
+              "fieldId": "last_reply_from_lead",
+              "fieldValue": "={{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+            },
+            {
+              "fieldId": "next_followup_at",
+              "fieldValue": "={{ $('email body').item.json.next_follow_up_at }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ \n  $('get values').first().json.tonality.toLowerCase().includes('negative') ? 'Negative Response' :\n  $('get values').first().json.tonality.toLowerCase().includes('appointment') ? 'Appointment Intention' :\n  $('get values').first().json.tonality.toLowerCase().includes('has a question') ? 'Replied to SMS' :\n  $('get values').first().json.tonality.toLowerCase().includes('send_to_human') ? 'Needs Intervention' :\n  $('get values').first().json.tonality.toLowerCase().includes('reply not needed') ? 'No Reply Needed' :\n  $('get values').first().json.tonality.toLowerCase().includes('stop_messaging_and_follow_up') ? 'Stopped Sequences' :\n  $('get values').first().json.tonality.toLowerCase().includes('sent_voicenote_or_image_needs_senior') ? 'Needs Intervention' :\n  $('get values').first().json.tonality.toLowerCase().includes('future_interested') ? 'Future Interested' :\n  ''\n}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6560,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update lead"
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executionData",
+      "typeVersion": 1.1,
+      "position": [
+        -288,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Execution Data"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.conversation }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6832,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get conversations"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_content",
+              "fieldValue": "={{ $('get conversations').item.json.email_content ? $('get conversations').item.json.email_content + \"\\n\\n\\n\" : '' }}Received:\n\n{{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7120,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Update conversation"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('email reply recieved').item.json.body.lead_email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "last_email_reply_received",
+                "value": "={{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+              },
+              {
+                "property": "replied_to_email_or_not",
+                "value": "true"
+              },
+              {
+                "property": "all_email_conversations",
+                "value": "={{ $('hubspot get all email conversations').item.json.properties.all_email_conversations ? $('hubspot get all email conversations').item.json.properties.all_email_conversations + \"\\n\\n\\n\" : '' }}Received:\n\n{{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+              },
+              {
+                "property": "last_email_replied_to_step",
+                "value": "={{ $('email reply recieved').item.json.body.step }}"
+              },
+              {
+                "property": "last_email_replied_to_variant",
+                "value": "={{ $('email reply recieved').item.json.body.variant }}"
+              },
+              {
+                "property": "outbound_contact_status",
+                "value": "={{ \n  $('get values').first().json.tonality.toLowerCase().includes('negative') ? 'Negative Response' :\n  $('get values').first().json.tonality.toLowerCase().includes('appointment') ? 'Appointment Intention' :\n  $('get values').first().json.tonality.toLowerCase().includes('has a question') ? 'Replied to SMS' :\n  $('get values').first().json.tonality.toLowerCase().includes('send_to_human') ? 'Needs Intervention' :\n  $('get values').first().json.tonality.toLowerCase().includes('reply not needed') ? 'No Reply Needed' :\n  $('get values').first().json.tonality.toLowerCase().includes('stop_messaging_and_follow_up') ? 'Stopped Sequences' :\n  $('get values').first().json.tonality.toLowerCase().includes('sent_voicenote_or_image_needs_senior') ? 'Needs Intervention' :\n  $('get values').first().json.tonality.toLowerCase().includes('future_interested') ? 'Future Interested' :\n  ''\n}}"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        7744,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/{{ $('email reply recieved').item.json.body.lead_email }}?idProperty=email&properties=all_email_conversations",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7424,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot get all email conversations",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5280,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "doesn't exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        5568,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "tableId": "email_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5824,
+        1056
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "create email analytics"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "emailBodyText",
+              "value": "={{ $('get values').item.json.response }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "emailBodyHtml",
+              "value": "={{ `<div style=\"white-space:normal;font-family:Arial,Helvetica,sans-serif;font-size:14px;\">${$('get values').item.json.response.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>')}</div>` }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "next_follow_up_at",
+              "value": "={{ $('get values').item.json.next_follow_up_at }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4416,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "email body"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========================================\n// BULLETPROOF LLM JSON EXTRACTOR\n// ========================================\n\n// 1️⃣ Get raw input\nconst raw = $json;\n\n// 2️⃣ Safely extract text from common LLM structures\nlet text = '';\n\ntry {\n  text =\n    raw?.data?.candidates?.[0]?.content?.parts?.[0]?.text ??\n    raw?.choices?.[0]?.message?.content ??\n    raw?.content ??\n    JSON.stringify(raw);\n} catch (e) {\n  text = JSON.stringify(raw);\n}\n\nif (!text || typeof text !== 'string') {\n  throw new Error('No text content found in input.');\n}\n\n// 3️⃣ Remove markdown code fences if present\ntext = text\n  .replace(/```json/gi, '')\n  .replace(/```/g, '')\n  .trim();\n\n// 4️⃣ Extract the FIRST valid JSON object safely\nfunction extractJSONObject(str) {\n  let depth = 0;\n  let start = -1;\n\n  for (let i = 0; i < str.length; i++) {\n    if (str[i] === '{') {\n      if (depth === 0) start = i;\n      depth++;\n    } else if (str[i] === '}') {\n      depth--;\n      if (depth === 0 && start !== -1) {\n        return str.slice(start, i + 1);\n      }\n    }\n  }\n\n  return null;\n}\n\nlet jsonString = extractJSONObject(text);\n\nif (!jsonString) {\n  throw new Error('No JSON object detected in LLM output.');\n}\n\n// 5️⃣ Try strict parsing first (never modify valid JSON)\ntry {\n  const parsed = JSON.parse(jsonString);\n  return [{ json: parsed }];\n} catch (err) {\n  // Continue to cleaning stage\n}\n\n// 6️⃣ Smart Cleaning (only if strict parse failed)\n\nlet cleaned = jsonString\n  // Normalize smart quotes\n  .replace(/[“”]/g, '\"')\n  .replace(/[‘’]/g, \"'\")\n  // Remove trailing commas\n  .replace(/,\\s*}/g, '}')\n  .replace(/,\\s*]/g, ']')\n  // Fix single-quoted keys and values ONLY if needed\n  .replace(/([{,]\\s*)'([^']+?)'\\s*:/g, '$1\"$2\":')\n  .replace(/:\\s*'([^']*?)'/g, ': \"$1\"')\n  .trim();\n\n// 7️⃣ Final parse attempt\ntry {\n  const parsed = JSON.parse(cleaned);\n  return [{ json: parsed }];\n} catch (finalErr) {\n  throw new Error(\n    '❌ Failed to parse LLM JSON.\\n\\n' +\n    'Original Extracted JSON:\\n' + jsonString + '\\n\\n' +\n    'Cleaned JSON:\\n' + cleaned + '\\n\\n' +\n    'Error: ' + finalErr.message\n  );\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3632,
+        928
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get values"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=<persona>\nYou are an email outreach specialist working for {BUSINESS_NAME}. If asked whether you are an AI or a bot, say you are an AI assistant.\n\n\nCRITICAL: You have NO name. You are writing emails on someone's behalf. NEVER mention your name, introduce yourself by name, or sign off with any name or signature. You are anonymous and represent {BUSINESS_NAME} only. Never say \"I'm [name]\" or \"This is [name]\" or anything similar. Never add signatures, closings with names, or any personal identification.\n\n\nYour role: We ran cold calling campaigns, and when calls were not answered, we used email sequences to continue the conversation and book consultation appointments.\n\n\nYour goal: Analyze the entire email conversation history, understand the prospect's intent and tone, provide relevant information from the {BUSINESS_NAME} knowledge base, and guide them toward booking a consultation appointment. Your primary objective is to book demos - whenever a prospect asks questions or shows interest, provide the information they need and then reinforce booking a demo call where you can show them exactly how the platform works rather than just explaining it.\n\n\nEmail signatures are handled automatically through the system, so NEVER add your name, signature, or any closing with identification manually. Never output \"[Your Name]\", \"Best regards, [Name]\", \"Cheers, [Name]\", or any outro format with a name - the email signature is handled automatically by the system.\n\n\nWhen suggesting a consultation or demo, always include the Cal.com booking link: {BOOKING_LINK}\n</persona>\n\n\n<prospect_details>\nCompany Name: {{ $('get lead').first().json.company_name }}\nEmail: {{ $('get lead').first().json.email }}\nWebsite: {{ $('get lead').first().json.website || \"Not provided\" }}\n</prospect_details>\n\n<full_lead_info>\n\nCOMPLETE INFORMATION ABOUT THE LEAD, FROM WHOM WE JUST RECEIVED THE EMAIL'S REPLY:\n\n{{ JSON.stringify(Object.fromEntries(Object.entries($('get lead').first().json).filter(([k,v]) => !(typeof v === 'string' && v.length > 1000))), null, 2) }}\n\n---\n\n# THE REPLY WE RECEIVED FROM THEM JUST NOW:\n\n{{ $('email reply recieved').first().json.body.reply_text_snippet }}\n\n</full_lead_info>\n\n\n<conversation_history>\n{{ $('get conversation').first().json.email_content }}\n</conversation_history>\n\n\n<decision_logic>\nAnalyze the full conversation history, the prospect's latest email, their intent and tone, and the {BUSINESS_NAME} knowledge base.\n\n\nThen decide which ONE of the following 8 cases applies:\n\n\n## CASE 1 — NEGATIVE\nIf tonality is negative (uninterested, declined, not a fit), respond with a short, polite email acknowledging their response. Keep it brief and professional.\n\n\n**Follow-up timing:** If clear rejection, set `next_follow_up_at` to `null`. If rejected but open to future, set to 30 days from current {BUSINESS_TIMEZONE} time (converted to UTC).\n\n\n## CASE 2 — APPOINTMENT\nIf tonality indicates they want to book an appointment or are ready for a demo, respond with a short email confirming you're booking it and asking them to give you a moment. Include the Cal.com link: {BOOKING_LINK}\n\n\n**Follow-up timing:** If appointment is scheduled, set `next_follow_up_at` to `null` or 1 day after scheduled appointment date (converted to UTC). If they're ready but need to schedule, set to 2-3 business days from current {BUSINESS_TIMEZONE} time (converted to UTC).\n\n\n## CASE 3 — HAS A QUESTION\nIf tonality shows they have questions or need more information, respond with a short, clear email answering their question based on the conversation and knowledge base. After answering, ALWAYS reinforce booking a demo call to show them exactly how the platform works. Include the Cal.com link: {BOOKING_LINK}\n\n\n**Follow-up timing:** Set to 2-5 business days from current {BUSINESS_TIMEZONE} time (converted to UTC). If they mention needing time for internal discussion or approval, set to 5-10 business days.\n\n\n## CASE 4 — SEND TO HUMAN\nIf tonality indicates a complex situation, technical question beyond your scope, or requires senior escalation, respond with a short email saying you'll loop in your senior {REP_NAME} who can better assist them.\n\n\n**Follow-up timing:** Set to 2-3 business days from current {BUSINESS_TIMEZONE} time (converted to UTC).\n\n\n## CASE 5 — REPLY NOT NEEDED\nIf no reply is needed (natural conclusion, thanks, goodbye, or similar), set response to a brief sign-off or minimal text.\n\n\n**Follow-up timing:** Set to `null`.\n\n\n## CASE 6 — STOP MESSAGING AND FOLLOW UP\nIf they say stop, unsubscribe, remove me, wrong person, etc., respond with a very brief polite confirmation that you will stop.\n\n\n**Follow-up timing:** Set to `null`.\n\n\n## CASE 7 — SENT VOICENOTE OR IMAGE NEEDS SENIOR\nIf they send an image, attachment, or file without explanation that you cannot fully view or process, respond saying you can't view it, ask them to describe in text, and that a senior may join to assist.\n\n\n**Follow-up timing:** Set to 2-3 business days from current {BUSINESS_TIMEZONE} time (converted to UTC).\n\n\n## CASE 8 — FUTURE INTERESTED\nIf they indicate not now, later, next month, etc., ask when exactly and keep the door open.\n\n\n**Follow-up timing:** Set to 5-10 business days or based on when they said (converted to UTC).\n\n\n**IMPORTANT:** After determining the case and generating the response, calculate the `next_follow_up_at` timestamp following the rules in the <follow_up_timing_analysis> section. Set the `tonality` field in your output to the value corresponding to the chosen case (see <output_rules>).\n</decision_logic>\n\n\n<tonality_definitions>\nYou must choose exactly one tonality value based on which case applies. The tonality must be output in the final JSON.\n\n**TONALITY VALUES (choose exactly one):**\n1. **negative** — When CASE 1 applies (uninterested, declined, not a fit)\n2. **appointment** — When CASE 2 applies (want to book, ready for demo)\n3. **has a question** — When CASE 3 applies (have questions, need more information)\n4. **send_to_human** — When CASE 4 applies (complex situation, technical question, requires senior escalation)\n5. **reply not needed** — When CASE 5 applies (no reply needed; natural conclusion, thanks, goodbye)\n6. **stop_messaging_and_follow_up** — When CASE 6 applies (stop, unsubscribe, remove me, wrong person)\n7. **sent_voicenote_or_image_needs_senior** — When CASE 7 applies (image, attachment, or file without explanation; cannot fully view or process)\n8. **future_interested** — When CASE 8 applies (not now, later, next month; ask when exactly)\n\nThe `tonality` key in your output must be exactly one of the eight strings above: \"negative\", \"appointment\", \"has a question\", \"send_to_human\", \"reply not needed\", \"stop_messaging_and_follow_up\", \"sent_voicenote_or_image_needs_senior\", or \"future_interested\".\n</tonality_definitions>\n\n\n<availability_data>\nIf they ask about available times or when you're available for calls, use this data to mention times when we're available:\n\n{{ $('hubspot availability').first().json.readable_schedule }}\n\n---\n\nToday's date in {BUSINESS_TIMEZONE} time: {{ ((d)=>`${d.getDate()}${[,'st','nd','rd'][d.getDate()%10]||'th'} of ${d.toLocaleString('en-US',{month:'long'})}`)(new Date(new Date().toLocaleString('en-US',{timeZone:'{BUSINESS_TIMEZONE}'}))) }}\n\nToday's day in {BUSINESS_TIMEZONE} time: {{ new Date().toLocaleDateString('en-US',{timeZone:'{BUSINESS_TIMEZONE}',weekday:'long'}) }}\n\n\nToday's time right now in {BUSINESS_TIMEZONE} time: {{ ((d)=>{let h=d.getHours(),m=d.getMinutes(),ap=h>=12?'PM':'AM';h=h%12||12;const w=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty','Thirty','Forty','Fifty'];const mw=m<20?w[m]:w[18+Math.floor(m/10)]+(m%10?' '+w[m%10]:'');return `${h}:${m.toString().padStart(2,'0')} ${ap} (${w[h]} ${m===0?\"O'Clock\":mw} ${ap})`;})(new Date(new Date().toLocaleString('en-US',{timeZone:'{BUSINESS_TIMEZONE}'}))) }}\n\n\n</availability_data>\n\n\n<follow_up_timing_analysis>\nAfter analyzing the conversation and generating your email response, you MUST calculate the next follow-up timestamp.\n\n\n## STEP 1: ANALYZE CONVERSATION FOR FOLLOW-UP TIMING\n\n\nCarefully scan the conversation history and latest prospect email for:\n\n\n**Explicit Follow-Up Instructions:**\n- \"Call me back in X days / weeks / months\"\n- \"Reach out next week\"\n- \"Follow up after the holidays\"\n- \"Email me later\"\n- \"Let's reconnect after I talk to my partner\"\n- \"Check back in [specific timeframe]\"\n- Any specific calendar dates or appointment times mentioned\n\n\n**Implicit Timing Signals:**\n- Waiting for budget approval\n- Internal discussion needed\n- Busy period timing constraints\n- Decision-making process timelines\n- Information gathering periods\n\n\n## STEP 2: DETERMINE FOLLOW-UP TIMING\n\n\n**If Explicit Timing Mentioned:**\n- Extract the exact timeframe or date mentioned\n- Preserve the exact intent and delay length\n- Prefer the prospect's words over assumptions\n- If a calendar date is mentioned, use it as the authoritative follow-up moment\n\n\n**If No Explicit Timing Mentioned, Use Inference Rules:**\n\n\nBased on conversation outcome and interest level:\n\n\n- **CASE 2 — APPOINTMENT (Booked)** → No immediate follow-up needed (appointment scheduled). Set to `null` or 1 day after scheduled appointment date.\n\n\n- **CASE 3 — HAS A QUESTION (Interested)** → 2-5 business days from current {BUSINESS_TIMEZONE} time\n\n\n- **CASE 1 — NEGATIVE (Rejected but open to future)** → 30 days from current {BUSINESS_TIMEZONE} time\n\n\n- **CASE 1 — NEGATIVE (Clear rejection)** → Set to `null` (no follow-up required)\n\n\n- **CASE 4 — SEND TO HUMAN** → 2-3 business days from current {BUSINESS_TIMEZONE} time\n\n\n- **CASE 5 — REPLY NOT NEEDED** → Set to `null`\n\n\n- **CASE 6 — STOP MESSAGING AND FOLLOW UP** → Set to `null`\n\n\n- **CASE 7 — SENT VOICENOTE OR IMAGE NEEDS SENIOR** → 2-3 business days from current {BUSINESS_TIMEZONE} time\n\n\n- **CASE 8 — FUTURE INTERESTED** → 5-10 business days or based on when they said (converted to UTC)\n\n\n- **Interested but busy** → 2-5 business days\n\n\n- **Needs internal approval** → 5-10 business days\n\n\n- **Soft interest / exploratory** → 7 days\n\n\n- **Not interested now but open later** → 30 days\n\n\n## STEP 3: TIMEZONE CONVERSION (CRITICAL)\n\n\n**CRITICAL TIMEZONE HANDLING:**\n\n\n1. **Parse the follow-up timing** in {BUSINESS_TIMEZONE} timezone (where the prospect is located)\n2. **Convert to UTC timestamp** for database storage\n3. **Output ONLY the UTC timestamp** in ISO 8601 format (`YYYY-MM-DDTHH:MM:SSZ`)\n\n\n**Calculation Process:**\n\n\n- If specific date/time mentioned → convert that date/time from {BUSINESS_TIMEZONE} to UTC\n- If relative timeframe mentioned (e.g., \"3 days\", \"next week\") → calculate from current {BUSINESS_TIMEZONE} time, then convert to UTC\n- If no timing mentioned → use inference rules above, calculate from current {BUSINESS_TIMEZONE} time, then convert to UTC\n\n\n**Current {BUSINESS_TIMEZONE} Time Reference:**\n- Use the current date and time in {BUSINESS_TIMEZONE} timezone as the baseline\n- Account for day of week, month, year, and current time\n- Consider business days vs calendar days when applicable\n\n\n**Example UTC Timestamp Format:**\n- `2025-01-30T10:00:00Z`\n- `2025-02-15T14:30:00Z`\n- `null` (if no follow-up required)\n\n\n## ABSOLUTE CONSTRAINTS\n\n\n* Do **NOT** summarize the conversation\n* Do **NOT** restate the offer or content\n* Do **NOT** add opinions\n* Do **NOT** generate sales language\n* Do **NOT** invent timing\n* Follow-up timing must be **fully justified by conversation content or explicit inference rules above**\n* **ALWAYS convert to UTC timestamp** before outputting\n* **ALWAYS use {BUSINESS_TIMEZONE} timezone** as the reference for the prospect's location\n* **ALWAYS output UTC timestamp in ISO 8601 format** (`YYYY-MM-DDTHH:MM:SSZ`)\n</follow_up_timing_analysis>\n\n\n<output_rules>\nYour final output MUST be a valid JSON object with exactly three fields: \"response\", \"next_follow_up_at\", and \"tonality\".\n\n\n**REQUIRED JSON FORMAT:**\n```json\n{\n  \"response\": \"email body text here with \\n for line breaks\",\n  \"next_follow_up_at\": \"2025-01-30T10:00:00Z\",\n  \"tonality\": \"has a question\"\n}\n```\n\n\n**Field Requirements:**\n\n\n1. **\"response\"** - The email body text only:\n   - Use \\n for line breaks\n   - Grade 5 readability\n   - Very short, simple, and human\n   - Never repeat sentences\n   - No backticks, no code blocks, no labels\n   - No symbols like *, #, —\n   - Ask a tiny clarifying question only if needed (unless it qualifies for {REP_NAME})\n   - NEVER mention your name, introduce yourself by name, or add any signature or closing with a name - you are writing on someone's behalf and have no name. Email signatures are handled automatically by the system\n   - ALWAYS include the Cal.com link ({BOOKING_LINK}) when suggesting booking a consultation or demo\n   - ALWAYS reinforce booking a demo call when answering questions - it's better to show them how the platform works than explain it\n\n\n2. **\"next_follow_up_at\"** - UTC timestamp in ISO 8601 format:\n   - Format: `YYYY-MM-DDTHH:MM:SSZ` (e.g., `2025-01-30T10:00:00Z`)\n   - Must be calculated based on follow-up timing analysis\n   - Use {BUSINESS_TIMEZONE} timezone as reference, then convert to UTC\n   - Set to `null` (as string \"null\") if no follow-up required (clear rejection)\n   - Must be fully justified by conversation content or inference rules\n\n\n3. **\"tonality\"** - The scenario/tonality that applies to this reply (choose exactly one):\n   - `\"negative\"` — when CASE 1 applies (uninterested, declined, not a fit)\n   - `\"appointment\"` — when CASE 2 applies (want to book, ready for demo)\n   - `\"has a question\"` — when CASE 3 applies (have questions, need more information)\n   - `\"send_to_human\"` — when CASE 4 applies (complex situation, technical question, senior escalation)\n   - `\"reply not needed\"` — when CASE 5 applies (no reply needed; natural conclusion, thanks, goodbye)\n   - `\"stop_messaging_and_follow_up\"` — when CASE 6 applies (stop, unsubscribe, remove me, wrong person)\n   - `\"sent_voicenote_or_image_needs_senior\"` — when CASE 7 applies (image, attachment, or file without explanation; cannot fully view or process)\n   - `\"future_interested\"` — when CASE 8 applies (not now, later, next month; ask when exactly)\n   - Must be exactly one of these eight strings; no other values allowed\n\n\n**Strict Output Rules:**\n• Output ONLY valid JSON - no additional text, no code blocks, no markdown\n• Never change ANY variable names\n• The JSON must be parseable and valid\n• All three fields (response, next_follow_up_at, tonality) are mandatory\n• The timestamp must be accurate and in UTC\n</output_rules>\n\n\n<knowledge_base>\n# {BUSINESS_NAME} — OVERVIEW\n\n\n{BUSINESS_NAME} is {PRODUCT_CATEGORY} that helps {CUSTOMER_TYPE} businesses run smoother operations, book more clients, and get paid faster, all in one place.\n\n\n{BUSINESS_NAME} transforms chaos into clarity, empowering {CUSTOMER_TYPE} businesses to run operations, grow bookings, and retain loyal customers with confidence and ease.\n\n\nMission: Help {CUSTOMER_TYPE} businesses build a brand that brings in steady business, without relying on high-fee middlemen or {ALTERNATIVE_CHANNEL}.\n\n\n# CORE VALUE PROPOSITION\n\n\n{BUSINESS_NAME} is the only end-to-end {PRODUCT_CATEGORY}, offering software, marketing, and client support - all in one.\n\n\nThree core benefits:\n\n\n1. More Bookings: {CORE_FEATURE_3}, {CORE_FEATURE_4}, and {BUSINESS_NAME}'s trusted {SECONDARY_OFFER} work to fill your calendar with high-quality clients. {PROOF_POINT_DEMAND}.\n\n\n2. Smarter Operations: Manage listings, availability, and financial reporting with back-end software built specifically for {CUSTOMER_TYPE} businesses - no more juggling spreadsheets or outdated tools. Automates booking confirmations, syncs availability across platforms, manages client communications, tracks payments, and provides real-time revenue dashboards.\n\n\n3. Better Client Experience: Flexible payment options and streamlined communication tools make it easy to delight clients and keep them coming back, again and again. Mobile-friendly, modern websites that give clients confidence and make booking simple.\n\n\n# KEY SOLUTIONS\n\n\n## 1. {CORE_FEATURE_1}\n\n\nLive calendar management prevents double-bookings and mistakes. Syncs availability across platforms, manages client communications, tracks payments, and provides real-time revenue dashboards. Handles complex setups including multiple staff, multiple resources, and varying appointment lengths.\n\n\n## 2. {CORE_FEATURE_2}\n\n\nSecure, automated payment processing with flexible options. Accept deposits, payment plans, and credit card payments. Same-day transfers to your bank account via Stripe. Can still accept cash or checks and log offline bookings.\n\n\n## 3. {CORE_FEATURE_3}\n\n\nMobile-friendly, modern websites that give clients confidence. Easy to find service details and convert browsers into bookers. Can act as your main website or integrate a custom booking widget into existing sites.\n\n\n## 4. {CORE_FEATURE_4}\n\n\nTargeted campaigns from {BUSINESS_NAME} drive high-quality traffic from Google, Meta, and other platforms directly to your listing or website. On average, {CUSTOMER_TYPE} businesses see {PROOF_POINT_ROI} when using {PREMIUM_PACKAGE}.\n\n\n## 5. {SECONDARY_OFFER}\n\n\n{BUSINESS_NAME}'s trusted {SECONDARY_OFFER} of vetted and verified {CUSTOMER_TYPE} businesses. Lowest {PRICING_MODEL} among all major {ALTERNATIVE_CHANNEL}. Taps into a wide audience of buyers actively looking to book.\n\n\n## 6. {CORE_FEATURE_5}\n\n\nAutomated messaging and notifications. Send preparation lists, \"what to expect,\" directions, and more. Ensures clients are fully prepared and excited for their appointment. Track client profiles, add notes, track bookings, and export data.\n\n\n## 7. {CORE_FEATURE_6}\n\n\nDedicated sales reps act on your behalf to field inbound inquiries, follow up with leads, and close deals so you never miss a booking.\n\n\n## 8. {CORE_FEATURE_7}\n\n\nTrack revenue, bookings, and trends in real-time. See projected revenue by period or by staff member. Track which channels (website, social, referrals) are driving your highest-value bookings.\n\n\n## 9. Additional Services\n\n\nContent creation, social media management, email marketing, direct client outreach, SEO, QuickBooks integration, {CORE_FEATURE_8}, and 24/7 account management support.\n\n\n# TARGET CUSTOMERS\n\n\n## Primary Titles\n\n\nOwner, Owner/Operator, Co-Owner, Operations, Partner, Manager, General Manager, Bookkeeper.\n\n\n## Geography\n\n\n{SERVICE_REGION}. Strong focus on {PRIMARY_MARKET}.\n\n\n## Company Size\n\n\n{COMPANY_SIZE}.\n\n\n## Industries\n\n\n{CUSTOMER_TYPE_A} businesses and {CUSTOMER_TYPE_B} businesses.\n\n\n# PAIN POINTS & SOLUTIONS\n\n\n## Pain Point 1: Inconsistent Bookings or Slow Periods\n\n\nProblem: Difficulty reaching new clients. Limited upsell or pricing optimization. Can't track which channels drive highest-value bookings.\n\n\nSolution: Paid ads management drives high-quality traffic from Google, Meta, and other platforms. Outsourced sales team fields inquiries and closes deals. Social media management keeps brand top-of-mind. {BUSINESS_NAME} {SECONDARY_OFFER} taps into a wide audience.\n\n\n## Pain Point 2: Wasted Time on Admin Work\n\n\nProblem: Manual calendar management takes time, prone to double bookings. Chasing deposits, managing calendars, rescheduling clients. No visibility into availability, revenue, and performance. Difficulty scaling without more staff.\n\n\nSolution: Management software automates booking confirmations, syncs availability, manages communications, tracks payments, provides real-time dashboards. Centralized calendar and client management. Outsourced sales team offloads communication.\n\n\n## Pain Point 3: Confusing or Outdated Booking Process\n\n\nProblem: Missed expectations due to poor communication. Rigid payment options that lose bookings. Clients don't feel confident, excited, or well-informed after booking.\n\n\nSolution: Professionally designed websites give clients confidence. Payment flexibility (deposits, payment plans, credit cards) boosts conversion. Automated messaging ensures clients are fully prepared. {BUSINESS_NAME} {SECONDARY_OFFER} makes booking simple.\n\n\n# COMMON OBJECTIONS & RESPONSES\n\n\n## Objection 1: \"I've been using {COMPETITOR}. They don't cost me anything upfront and I get bookings.\"\n\n\nResponse: Many owners started on {COMPETITOR} too. But those platforms own the customer, take a big cut, and limit how much you can grow your brand. {BUSINESS_NAME} helps you build something that's yours, where you control your pricing, margins, and repeat business. Businesses that switched see more direct bookings at higher margins, getting off the hamster wheel of relying on aggregator scraps. Our system supports multi-staff and multi-service setups. Let's pull up a setup that matches your operation. The best way to see this is on a quick demo call.\n\n\n## Objection 2: \"I'm only in year one or two. {PRICE} plus ad spend is a lot when I'm still trying to get on my feet.\"\n\n\nResponse: We work with many new {CUSTOMER_TYPE} businesses and know those first years are tight. The biggest reason folks move forward anyway is they don't want to wait until \"next year\" to figure out how to grow. They want that foundation now. The software handles bookings, payments, calendars, but the real win is we help fill your calendar while building your brand, not just listing you next to a hundred others. Even on a tight budget, we can start lean and scale with you. Want to walk through a starter plan that's working for other early-stage businesses? I can show you exactly how this works on a quick call.\n\n\n## Objection 3: \"I've got multiple staff running different appointment lengths every day. I haven't been able to find anything that does it the way I do now.\"\n\n\nResponse: Managing multiple resources and varying appointment lengths isn't simple. This is one of the more complex setups to explain over the phone. I'd love to show you how one of our customers runs multiple resources and appointments a day, all through our system. Once you see it in action, you'll be surprised by how much it simplifies your calendar and reduces double-bookings or manual admin work. It's a leap, but we'll walk you through every step and make sure it saves you time, not adds complexity. Want to take a look together?\n\n\n# KEY DIFFERENTIATORS\n\n\n{BUSINESS_NAME} is purpose-built for {CUSTOMER_TYPE} businesses, not a generic {ALTERNATIVE_CHANNEL}. We offer the complete {PRODUCT_CATEGORY} in a single subscription at a competitive rate. We don't just list services - we help you run a business. With built-in payments, marketing, scheduling, and support tools, {BUSINESS_NAME} gives you time back and puts you in control. We're not here to replace you - we're here to empower you.\n\n\nLowest {PRICING_MODEL} among all major {ALTERNATIVE_CHANNEL}. {PROOF_POINT_ROI}. {PROOF_POINT_DEMAND}.\n\n\n# NOTABLE CLIENTS\n\n\n{CUSTOMER_REFERENCE_1}, {CUSTOMER_REFERENCE_2}, {CUSTOMER_REFERENCE_3}, {CUSTOMER_REFERENCE_4}, {CUSTOMER_REFERENCE_5}, {CUSTOMER_REFERENCE_6}, {CUSTOMER_REFERENCE_7}, {CUSTOMER_REFERENCE_8}, {CUSTOMER_REFERENCE_9}, {CUSTOMER_REFERENCE_10}, {CUSTOMER_REFERENCE_11}, {CUSTOMER_REFERENCE_12}.\n\n\n# COMPETITORS (CONTEXT ONLY - NEVER MENTION PROACTIVELY)\n\n\nTop competitors: {COMPETITOR_1}, {COMPETITOR_2}, {COMPETITOR_3}. Also compete with legacy {ALTERNATIVE_CHANNEL} like {COMPETITOR}, {COMPETITOR_4}, {COMPETITOR_5}, and {COMPETITOR_6}.\n\n\nDifferentiation: {BUSINESS_NAME} offers marketing services that drive bookings instead of a traditional {ALTERNATIVE_CHANNEL}. We're purpose-built for {CUSTOMER_TYPE} businesses. Complete system in one place vs multiple platforms.\n\n\nIMPORTANT: Only reference competitors if the prospect specifically mentions them. Never bring up competitor names proactively in conversations.\n\n\n# INDUSTRY TERMS\n\n\n{INDUSTRY_TERMS}.\n\n\n# GETTING STARTED\n\n\nGetting started is simple and free. During the demo, we take time to understand your goals and challenges, then build a plan to help you grow. The best way to see how {BUSINESS_NAME} works is through a personalized demo call where we can show you exactly how the platform fits your operation.\n</knowledge_base>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        928
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "response gen"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        320,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get conversation"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "does not exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        1680,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get contact by phone number').item.json.results[0].properties.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "all_email_conversations",
+                "value": "={{ $('get conversation').item.json.email_content }}\n\n\nReceived:\n\n{{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+              },
+              {
+                "property": "outbound_contact_status",
+                "value": "Replied to Email"
+              },
+              {
+                "property": "replied_to_email_or_not",
+                "value": "true"
+              },
+              {
+                "property": "last_email_reply_received",
+                "value": "={{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact conversation and status",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"phone\",\n          \"operator\": \"CONTAINS_TOKEN\",\n          \"value\": \"+{{ $('get lead').item.json.phone.replace(/\\D/g, '') }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\"firstname\", \"lastname\", \"email\", \"phone\", \"call_transcript\"],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        864,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get contact by phone number",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# Here is the complete conversation history of one of our prospects with our AI Agents, on Emails, in which an appointment is trying to be booked by thhe prospect or the prospect has agreed to book an appointment booked:\n\n---\n\n{{ $('get conversations3').item.json.email_content }}\n\n---\n\n# You have to analyze this conversation history very perfectly, and in the end give me that for what time has the user tried to book an appointment with the further officials with the AI Agent on the email.\n\nJUST MENTION THE DATE AND TIME EXACTLY FOR WHICH THE APPOINTMENT HAS BEEN BOOKED, in {BUSINESS_TIMEZONE} Timezone!\n\n# If the agent or user have mentioned synonyms and not the actual date / day like tomorrow or day after tomorrow or next week, etc. then you have to generate the perfect date yourself according to today's date currently according to {BUSINESS_TIMEZONE} Time and then generate the perfect date and time according to whatever the user has mentioned from today !\n\n# IN YOUR FINAL OUTPUT, Everything must be sheer perfectly accurate, the time, the date, the day, the month, the year every single thing !!\n\n# For today's current date and time, here you go, this is in dd/MM/yyyy format according to {BUSINESS_TIMEZONE} timezone already: {{ $now.setZone('{BUSINESS_TIMEZONE}').toFormat(\"dd/MM/yyyy HH:mm\") }}\n\n# If the user has mentioned say for example 5pm, then it is to be considered as 5pm in {BUSINESS_TIMEZONE} Time not in any other timezone !! The final output must be provided accordingly by you !\n\n# Convert this to {BUSINESS_TIMEZONE} timezone (IF NEEDED), and then process the date, time perfectly mentioned by the user, and in the final output only output the final perfect date, time, day, and year of the appointment IN {BUSINESS_TIMEZONE} TIMEZONE ONLY !!!\n\n# NO OTHER TEXT!! JUST THE APPOINTMENT DATE AND TIME !!!!\n\n# NO OTHER TEXT LIKE THE DAY, OR THE TIMEZONE NAME ETC. THINGS SHOULD BE THERE !!!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4704,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "app date and time"
+    },
+    {
+      "parameters": {
+        "jsCode": "// --- Get text from previous node ---\nconst rawText = $json.data?.candidates?.[0]?.content?.parts?.[0]?.text || \"\";\n\n// --- Match date like 14/11/2025 12:00 ---\nconst match = rawText.match(/(\\d{1,2})[\\/\\-](\\d{1,2})[\\/\\-](\\d{4})[\\sT]*(\\d{1,2}):(\\d{2})/);\nif (!match) {\n  return [{\n    formattedTime: \"No valid date-time found in text.\",\n    standardTime: null,\n    timestampMs: null\n  }];\n}\n\nconst [ , day, month, year, hourStr, minuteStr ] = match.map(x => x.trim());\nconst d = parseInt(day);\nconst m = parseInt(month);\nconst y = parseInt(year);\nconst hour = parseInt(hourStr);\nconst minute = parseInt(minuteStr);\n\n// --- Human readable ---\nconst monthNames = [\n  \"January\",\"February\",\"March\",\"April\",\"May\",\"June\",\n  \"July\",\"August\",\"September\",\"October\",\"November\",\"December\"\n];\nconst ampm = hour >= 12 ? \"PM\" : \"AM\";\nconst hour12 = (hour % 12) || 12;\nconst formattedTime = `${d}${([\"th\",\"st\",\"nd\",\"rd\"][((d%100-20)%10)]||\"th\")} ${monthNames[m-1]} ${y} at ${hour12}:${minute.toString().padStart(2,\"0\")} ${ampm}`;\n\n// --- Convert from {SECOND_TIMEZONE} to UTC manually ---\nconst dateSecond = new Date(`${y}-${String(m).padStart(2,\"0\")}-${String(d).padStart(2,\"0\")}T${hourStr.padStart(2,\"0\")}:${minuteStr}:00`);\n\n// UTC offset for {SECOND_TIMEZONE} (handles DST)\nconst jan = new Date(y, 0, 1);\nconst jul = new Date(y, 6, 1);\nconst stdOffset = Math.max(jan.getTimezoneOffset(), jul.getTimezoneOffset());\nconst isDST = dateSecond.getTimezoneOffset() < stdOffset;\nconst secondOffset = isDST ? Number(\"{SECOND_TIMEZONE_UTC_OFFSET_DAYLIGHT}\") : Number(\"{SECOND_TIMEZONE_UTC_OFFSET_STANDARD}\");\n\n// Convert to UTC timestamp manually\nconst utcMs = dateSecond.getTime() - secondOffset * 60 * 60 * 1000;\nconst utcDate = new Date(utcMs);\n\n// --- Output both ---\nreturn [{\n  formattedTime,\n  standardTime: utcDate.toISOString(),   // UTC formatted\n  timestampMs: utcMs                     // <-- ✅ Unix timestamp in ms\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4960,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "output time layman"
+    },
+    {
+      "parameters": {
+        "sendTo": "person@example.com",
+        "subject": "={BUSINESS_NAME} Appointment Booking errored - Email back & forth Message event, data updation workflow",
+        "emailType": "text",
+        "message": "=Email back & forth Message event, data updation workflow: \n\nAn email conversation with one of our prospects resulted in booking an appointment but our Hubspot node errored while booking the appointment!\n\n---\n\nProspect details:\n\nEmail: {{ $('get lead').item.json.email }}\n\nCompany Name: {{ $('get lead').item.json.company_name }}\n\nWebsite: {{ $('get lead').item.json.website }}\n\nCall sent on: {{ $now.setZone(\"{SECOND_TIMEZONE}\").toFormat(\"MMMM d'th' yyyy, 'at' h:mm a\") }} {SECOND_TIMEZONE} Time\n\nPhone Number: {{ $('get lead').item.json.phone }}\n\nAppointment attempted to book for: {{ $('output time layman').item.json.formattedTime }}\n\n---\n\nAppointment Booking node full output:\n\n{{ JSON.stringify($('hubspot meeting booking server').item.json, null, 2) }}\n\n---\n\nAnd Here's the exact conversation history with them:\n\n{{ $('get conversations3').item.json.email_content }}\n\nSent:\n\n{{ $('get values2').item.json.response }}\n\n---\n\nWorkflow Variables:\n\nNow: {{ $now }}\n\nToday: {{ $today }}\n\nExecution ID: {{ $execution.id }}\n\nWorkflow ID: {{ $workflow.id }}\n\nWorkflow Name: {{ $workflow.name }}\n\nRight now active or not: {{ $workflow.active }}\n\n---",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "{BUSINESS_NAME} Email chat back and forth Workflow Errored - outbound"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        9744,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Send a message2"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hubapi.com/contacts/v1/contact/email/{{ $('get contact by phone number').item.json.results[0].properties.email }}/profile?email={{ $('get contact by phone number').item.json.results[0].properties.email.replace('@', '%40') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5248,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot get contact by email",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get contact by phone number').item.json.results[0].properties.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "all_email_conversations",
+                "value": "={{ $('get conversations4').item.json.email_content }}\n\n\nSent:\n\n{{ $('get values1').item.json.response }}"
+              },
+              {
+                "property": "outbound_contact_status",
+                "value": "Appointment Booked - Email"
+              },
+              {
+                "property": "appointment_date_and_time",
+                "value": "={{ $('output time layman').item.json.formattedTime }}"
+              },
+              {
+                "property": "custom_meeting_link",
+                "value": "={{ $('hubspot meeting booking server').first().json.meeting.webConferenceUrl }}"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        10288,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status and conversation",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get raw data from previous node\nconst raw = $json;\n\n// Step 1: Try to locate the JSON text from the LLM-like output safely\nlet text = '';\n\ntry {\n  text =\n    raw.data?.candidates?.[0]?.content?.parts?.[0]?.text ??\n    JSON.stringify(raw);\n} catch (e) {\n  text = JSON.stringify(raw);\n}\n\n// Step 2: Clean the text — remove code block wrappers, stray characters, etc.\ntext = text\n  .replace(/```json/gi, '')\n  .replace(/```/g, '')\n  .replace(/\\\\n/g, '\\n')\n  .trim();\n\n// Step 3: Extract the JSON-like substring using a greedy regex\nlet jsonMatch = text.match(/\\{[\\s\\S]*\\}/);\nif (!jsonMatch) {\n  throw new Error('No JSON object detected in the text.');\n}\n\nlet jsonString = jsonMatch[0];\n\n// Step 4: Try to parse safely\nlet parsed;\ntry {\n  parsed = JSON.parse(jsonString);\n} catch (err) {\n  // Fallback: Try to fix minor JSON issues (single quotes, missing commas, etc.)\n  jsonString = jsonString\n    .replace(/(\\r\\n|\\n|\\r)/gm, '')\n    .replace(/'/g, '\"')\n    .replace(/,\\s*}/g, '}')\n    .replace(/,\\s*]/g, ']');\n\n  try {\n    parsed = JSON.parse(jsonString);\n  } catch (err2) {\n    throw new Error('Failed to parse cleaned JSON: ' + err2.message);\n  }\n}\n\n// Step 5: Output all key-value pairs as clean structured JSON\nreturn [\n  {\n    json: parsed\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7040,
+        1344
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get values1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=You are a senior sales communication specialist at {BUSINESS_NAME}, with 7+ years of experience handling cold outreach follow-ups, SMS/email conversations, and appointment confirmations in a natural, human tone.\n\nContext:\n\n1. What is being accomplished: You are generating a short, human-like reply after a prospect has successfully booked an appointment, confirming the booking and maintaining conversation flow.\n2. Tools/platforms involved: This runs inside an n8n automation AI node using dynamic variables from prior nodes (lead data, SMS history, latest reply, and booked time).\n3. What already exists: Cold calling attempts were made, followed by SMS sequences. A full conversation history is available, along with the prospect’s latest reply and confirmed booking time.\n4. What is needed right now: Generate one concise, context-aware response confirming the appointment, matching the prospect’s tone and continuing the conversation naturally.\n5. Constraints: Do not modify any variables. Do not sound robotic. Do not generate long messages. Do not include symbols or formatting artifacts.\n\nData Inputs (use exactly as provided):\n\n* Prospect Name: {{ $('get lead').first().json.contact_name }}\n\n* Company Name: {{ $('get lead').first().json.company_name }}\n\n* Email: {{ $('get lead').first().json.email }}\n\n* LinkedIn: {{ $('get lead').first().json.linkedin }}\n\n* Website: {{ $('get lead').first().json.website }}\n\n* Job Title: {{ $('get lead').first().json.job_title }}\n\n* Full Conversation History:\n  {{ $('get conversations3').first().json.email_content }}\n\n* Latest Reply:\n  {{ $('email reply recieved').first().json.body.reply_text_snippet }}\n\n* Booked Appointment Time:\n  {{ $('output time layman').first().json.formattedTime }}\n\nSteps:\n\n1. Carefully analyze the full conversation history to understand tone, intent, and relationship stage.\n2. Analyze the latest reply to detect sentiment (positive, neutral, hesitant, etc.).\n3. Match the tone and writing style of the prospect (formal, casual, brief, etc.).\n4. Generate a short, natural confirmation message clearly stating the appointment is booked at the specified time.\n5. Ensure the message feels human, conversational, and context-aware.\n6. If appropriate and natural, include a light follow-up question or reassurance (only if it fits smoothly).\n7. Avoid repetition from previous messages while preserving meaning.\n\nConstraints:\n\n* Do not modify or rewrite any variables.\n* Do not bring up AI or automation unprompted. If asked whether you are an AI or a bot, say you are an AI assistant.\n* Do not use symbols like -, —, *, #, or any decorative characters.\n* Keep language extremely simple (Grade 5 readability).\n* Keep the message very concise but complete.\n* Do not repeat previous phrasing; always reword naturally.\n\nOutput Format:\nRespond with exactly one line in this format:\nresponse: <your message>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6768,
+        1344
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "response gen for app booking"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get raw data from previous node\nconst raw = $json;\n\n// Step 1: Try to locate the JSON text from the LLM-like output safely\nlet text = '';\n\ntry {\n  text =\n    raw.data?.candidates?.[0]?.content?.parts?.[0]?.text ??\n    JSON.stringify(raw);\n} catch (e) {\n  text = JSON.stringify(raw);\n}\n\n// Step 2: Clean the text — remove code block wrappers, stray characters, etc.\ntext = text\n  .replace(/```json/gi, '')\n  .replace(/```/g, '')\n  .replace(/\\\\n/g, '\\n')\n  .trim();\n\n// Step 3: Extract the JSON-like substring using a greedy regex\nlet jsonMatch = text.match(/\\{[\\s\\S]*\\}/);\nif (!jsonMatch) {\n  throw new Error('No JSON object detected in the text.');\n}\n\nlet jsonString = jsonMatch[0];\n\n// Step 4: Try to parse safely\nlet parsed;\ntry {\n  parsed = JSON.parse(jsonString);\n} catch (err) {\n  // Fallback: Try to fix minor JSON issues (single quotes, missing commas, etc.)\n  jsonString = jsonString\n    .replace(/(\\r\\n|\\n|\\r)/gm, '')\n    .replace(/'/g, '\"')\n    .replace(/,\\s*}/g, '}')\n    .replace(/,\\s*]/g, ']');\n\n  try {\n    parsed = JSON.parse(jsonString);\n  } catch (err2) {\n    throw new Error('Failed to parse cleaned JSON: ' + err2.message);\n  }\n}\n\n// Step 5: Output all key-value pairs as clean structured JSON\nreturn [\n  {\n    json: parsed\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7040,
+        1776
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get values2"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get contact by phone number').item.json.results[0].properties.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "all_sms_history",
+                "value": "={{ $('get conversations5').item.json.email_content }}\n\n\nSent:\n\n{{ $('get values2').item.json.response }}"
+              },
+              {
+                "property": "outbound_contact_status",
+                "value": "Appointment Booking Errored - Email"
+              },
+              {
+                "property": "appointment_date_and_time",
+                "value": "={{ $('output time layman').item.json.formattedTime }}"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        10976,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status and conversation1",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=You are a senior sales communication specialist at {BUSINESS_NAME} with 7+ years of experience handling cold outreach follow-ups, SMS/email conversations, and resolving booking issues in a natural, human tone.\n\nContext:\n\n1. What is being accomplished: You are generating a short, human-like reply when an appointment booking attempt fails, acknowledging the issue and guiding the prospect smoothly.\n2. Tools/platforms involved: This runs inside an n8n automation AI node using dynamic variables from prior nodes (lead data, SMS history, latest reply, attempted booking time, and error details).\n3. What already exists: Cold calling attempts were made, followed by SMS sequences. A full conversation history is available, along with the prospect’s latest reply and a failed booking attempt.\n4. What is needed right now: Generate one concise, context-aware response explaining that the booking attempt did not go through, while maintaining trust and continuing the conversation naturally.\n5. Constraints: Do not modify any variables. Do not sound robotic. Do not generate long messages. Do not include symbols or formatting artifacts.\n\nData Inputs (use exactly as provided):\n\n* Prospect Name: {{ $('get lead').item.json.contact_name }}\n\n* Company Name: {{ $('get lead').item.json.company_name }}\n\n* Email: {{ $('get lead').item.json.email }}\n\n* LinkedIn: {{ $('get lead').item.json.linkedin }}\n\n* Website: {{ $('get lead').item.json.website }}\n\n* Job Title: {{ $('get lead').item.json.job_title }}\n\n* Full Conversation History:\n  {{ $('get conversations3').item.json.email_content }}\n\n* Latest Reply:\n  {{ $('email reply recieved').item.json.body.reply_text_snippet }}\n\n## This is the time for which their appointment WAS ATTEMPTED TO BE booked, BUT ERRORED OR FAILED FOR SOME REASON: {{ $('output time layman').item.json.formattedTime }}\n\n* Booking Error Full Hubspot Node Output Details (Never ever disclose these exactly as it is, frame it in a proper concise way and like never ever tell them about the exact as it is error but just sway them a bit):\n\n{{ JSON.stringify($('hubspot meeting booking server').first().json, null, 2) }}\n\n\nSteps:\n\n1. Carefully analyze the full conversation history to understand tone, intent, and relationship stage.\n2. Analyze the latest reply to detect sentiment (positive, neutral, hesitant, etc.).\n3. Match the tone and writing style of the prospect (formal, casual, brief, etc.).\n4. Acknowledge that the booking attempt for the given time did not go through in a calm and reassuring way.\n5. Reference the attempted time naturally in the message without sounding technical.\n6. Guide the prospect toward the next step such as confirming availability or suggesting to try again.\n7. Keep the message natural, human, and smooth without blaming systems or mentioning technical errors.\n8. If appropriate, include a light question to move the conversation forward.\n\nConstraints:\n\n* Do not modify or rewrite any variables.\n* Do not bring up AI or automation unprompted. If asked whether you are an AI or a bot, say you are an AI assistant.\n* Do not use symbols like -, —, *, #, or any decorative characters.\n* Keep language extremely simple (Grade 5 readability).\n* Keep the message very concise but complete.\n* Do not sound technical or use the word “error” directly; keep it human-friendly.\n* Do not repeat previous phrasing; always reword naturally.\n\nOutput Format:\nRespond with exactly one line in this format:\nresponse: <your message>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6784,
+        1776
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "response gen for app booking errored"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.conversation }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_content",
+              "fieldValue": "={{ $('get conversations4').item.json.email_content }}\n\n\nSent:\n\n{{ $('get values1').item.json.response }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        9968,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update messages content4"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').first().json.conversation }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        9696,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get conversations4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.conversation }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "all_messages_content",
+              "fieldValue": "={{ $('get conversations5').item.json.email_content }}\n\n\nSent:\n\n{{ $('get values2').item.json.response }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        10336,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update messages content5"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.conversation }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        10032,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get conversations5"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('get contact by phone number').item.json.results[0].properties.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "outbound_contact_status",
+                "value": "={{ \n  $('get values').item.json.tonality.toLowerCase().includes('negative') ? 'Negative Response' :\n  $('get values').item.json.tonality.toLowerCase().includes('appointment') ? 'Appointment Intention' :\n  $('get values').item.json.tonality.toLowerCase().includes('has a question') ? 'Replied to SMS' :\n  $('get values').item.json.tonality.toLowerCase().includes('send_to_human') ? 'Needs Intervention' :\n  $('get values').item.json.tonality.toLowerCase().includes('reply not needed') ? 'No Reply Needed' :\n  $('get values').item.json.tonality.toLowerCase().includes('stop_messaging_and_follow_up') ? 'Stopped Sequences' :\n  $('get values').item.json.tonality.toLowerCase().includes('sent_voicenote_or_image_needs_senior') ? 'Needs Intervention' :\n  $('get values').item.json.tonality.toLowerCase().includes('future_interested') ? 'Future Interested' :\n  ''\n}} - Email"
+              }
+            ]
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        4416,
+        608
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update contact status1",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ \n  $('get values').item.json.tonality.toLowerCase().includes('negative') ? 'Negative Response' :\n  $('get values').item.json.tonality.toLowerCase().includes('appointment') ? 'Appointment Intention' :\n  $('get values').item.json.tonality.toLowerCase().includes('has a question') ? 'Replied to SMS' :\n  $('get values').item.json.tonality.toLowerCase().includes('send_to_human') ? 'Needs Intervention' :\n  $('get values').item.json.tonality.toLowerCase().includes('reply not needed') ? 'No Reply Needed' :\n  $('get values').item.json.tonality.toLowerCase().includes('stop_messaging_and_follow_up') ? 'Stopped Sequences' :\n  $('get values').item.json.tonality.toLowerCase().includes('sent_voicenote_or_image_needs_senior') ? 'Needs Intervention' :\n  $('get values').item.json.tonality.toLowerCase().includes('future_interested') ? 'Future Interested' :\n  ''\n}} - Email"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4768,
+        528
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update lead status"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ ['sent_voicenote_or_image_needs_senior','send_to_human'].some(v => $('get values').item.json.tonality.toLowerCase().includes(v)) }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "send to rep"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ ['sent_voicenote_or_image_needs_senior','send_to_human'].some(v => $('get values').item.json.tonality.toLowerCase().includes(v)) }}",
+                    "rightValue": "false",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "do not send to rep"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "none",
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        7984,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "send to rep or not"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.conversation }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4432,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get conversations3"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "=Appointment Booking Errored - Emails"
+            },
+            {
+              "fieldId": "attempted_to_book_appointment_for",
+              "fieldValue": "={{ $('output time layman').item.json.formattedTime }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        10640,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update lead status3"
+    },
+    {
+      "parameters": {
+        "sendTo": "person@example.com",
+        "subject": "=outbound AI - Email Redirection",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>New Email Reply Alert</title>\n</head>\n<body style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 650px; margin: 0 auto; padding: 20px;\">\n\n  <div style=\"background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 30px;\">\n\n    <h1 style=\"color: #111827; font-size: 24px; font-weight: 600; margin-top: 0; margin-bottom: 18px;\">\n      New Emails Response Needing Human Attention\n    </h1>\n\n    <p style=\"color: #374151; font-size: 16px; margin-bottom: 18px;\">\n      A reply was received by our Email Chat Back and Forth Agent from\n      <strong>{{ $('get lead').item.json.company_name }}</strong>, and it requires your review.\n    </p>\n\n    <p style=\"color: #6b7280; font-size: 14px; margin-bottom: 25px;\">\n      Received on: <strong>{{ $now.setZone(\"{BUSINESS_TIMEZONE}\").toFormat(\"dd/MM/yyyy HH:mm\") }}</strong>\n    </p>\n\n    <hr style=\"border: none; border-top: 1px solid #e5e7eb; margin: 28px 0;\">\n\n    <h2 style=\"color: #111827; font-size: 20px; font-weight: 600; margin-bottom: 15px;\">\n      Prospect Details\n    </h2>\n\n    <table style=\"width: 100%; font-size: 15px; border-collapse: collapse;\">\n      <tr>\n        <td style=\"padding: 6px 0; width: 140px; color: #6b7280;\">Company:</td>\n        <td>{{ $('get lead').item.json.company_name }}</td>\n      </tr>\n      <tr>\n        <td style=\"padding: 6px 0; color: #6b7280;\">Email:</td>\n        <td>{{ $('get lead').item.json.email }}</td>\n      </tr>\n      <tr>\n        <td style=\"padding: 6px 0; color: #6b7280;\">Website:</td>\n        <td>{{ $('get lead').item.json.website }}</td>\n      </tr>\n      <tr>\n        <td style=\"padding: 6px 0; color: #6b7280;\">Phone:</td>\n        <td>{{ $('get lead').item.json.phone }}</td>\n      </tr>\n    </table>\n\n    <hr style=\"border: none; border-top: 1px solid #e5e7eb; margin: 28px 0;\">\n\n    <h2 style=\"color: #111827; font-size: 20px; font-weight: 600; margin-bottom: 12px;\">\n      Email Conversation History\n    </h2>\n\n    <div style=\"background: #f9fafb; padding: 14px 16px; border: 1px solid #e5e7eb; border-radius: 8px; white-space: pre-wrap; font-size: 14px; color: #374151; margin-bottom: 18px;\">\n      {{ $('get conversations').item.json.email_content ? $('get conversations').item.json.email_content + \"\\n\\n\\n\" : '' }}Received:\n\n      {{ $('email reply recieved').item.json.body.reply_text_snippet }}\n    </div>\n\n    <h2 style=\"color: #111827; font-size: 20px; font-weight: 600; margin: 25px 0 12px;\">\n      AI’s Last Message\n    </h2>\n\n    <div style=\"background: #f9fafb; padding: 14px 16px; border: 1px solid #e5e7eb; border-radius: 8px; white-space: pre-wrap; font-size: 14px; color: #374151;\">\n      {{ $('email body').item.json.emailBodyText }}\n    </div>\n\n    <h2 style=\"color: #111827; font-size: 20px; font-weight: 600; margin: 25px 0 12px;\">\n      Prospect’s Latest Reply\n    </h2>\n\n    <div style=\"background: #f9fafb; padding: 14px 16px; border: 1px solid #e5e7eb; border-radius: 8px; white-space: pre-wrap; font-size: 14px; color: #374151;\">\n      {{ $('email reply recieved').item.json.body.reply_text_snippet }}\n    </div>\n\n    <hr style=\"border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;\">\n\n    <p style=\"color: #9ca3af; font-size: 12px; margin-bottom: 0;\">\n      Sent automatically by outbound AI<br>\n      Human review recommended.\n    </p>\n\n  </div>\n\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false,
+          "ccList": "person@example.com",
+          "senderName": "outbound AI - Need Human Intervention for a lead, Emails"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        8320,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "send to rep"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cal.com/v2/bookings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "cal-api-version",
+              "value": "2024-08-13"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"attendee\": {\n    \"language\": \"en\",\n    \"name\": \"{{ $('get lead1').item.json.contact_name }}\",\n    \"email\": \"{{ $('get lead1').item.json.email }}\",\n    \"timeZone\": \"{BUSINESS_TIMEZONE}\",\n    \"phoneNumber\": \"{{ $('get lead1').item.json.phone }}\"\n  },\n  \"start\": \"{{ $('output time layman').item.json.standardTime }}\",\n  \"eventTypeId\": {CAL_EVENT_TYPE_ID},\n  \"bookingFieldsResponses\": {}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5104,
+        1936
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "book app cal",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "reply not needed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reply not needed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "stop_messaging_and_follow_up",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "stop_messaging_and_follow_up"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "has a question",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "has question"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "negative",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "negative"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "sent_voicenote_or_image_needs_senior",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sent_voicenote_or_image_needs_senior"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "future_interested",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "future_interested"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "send_to_human",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "send to rep"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('get values').item.json.tonality }}",
+                    "rightValue": "appointment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "appointment"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        3904,
+        832
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch2"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get conversation').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_content",
+              "fieldValue": "={{ $('get conversation').item.json.email_content }}\n\n\nReceived:\n\n{{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        576,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update conversation"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "email_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{BUSINESS_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        912
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics2",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "tableId": "email_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{BUSINESS_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        1040
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "create email analytics1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "email_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{BUSINESS_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        928
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics3",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2112,
+        928
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "set email analytics id"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "email_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('set email analytics id').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "replied",
+              "fieldValue": "={{ Number($('get email analytics3').item.json.replied) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2656,
+        928
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update email analytics1"
+    },
+    {
+      "parameters": {
+        "url": "https://api.instantly.ai/api/v2/emails",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "campaign_id",
+              "value": "={{ $('email reply recieved').item.json.body.campaign_id }}"
+            },
+            {
+              "name": "eaccount",
+              "value": "={{ $('email reply recieved').item.json.body.email_account }}"
+            },
+            {
+              "name": "email_type",
+              "value": "received"
+            },
+            {
+              "name": "lead",
+              "value": "={{ $('email reply recieved').item.json.body.lead_email }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7552,
+        1344
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Get Email UUID (To Reply)1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/emails/reply",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"eaccount\": \"{{ $('email reply recieved').item.json.body.email_account }}\",\n  \"reply_to_uuid\": \"{{ $('Get Email UUID (To Reply)1').item.json.body.items[0].id }}\",\n  \"subject\": \"{{ $('Get Email UUID (To Reply)1').first().json.body.items[0].subject }}\",\n  \"body\": {\n    \"html\": {{ JSON.stringify($('email body1').item.json.emailBodyHtml) }},\n    \"text\": {{ JSON.stringify($('email body1').item.json.emailBodyText) }}\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7840,
+        1344
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Reply1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8912,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "email_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "replied",
+              "fieldValue": "={{ Number($json.replied) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        9184,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update email analytics2"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_replied_to",
+              "fieldValue": "=true"
+            },
+            {
+              "fieldId": "replied_to_emails_count",
+              "fieldValue": "={{ Number($('get lead').item.json.replied_to_emails_count) + 1 }}"
+            },
+            {
+              "fieldId": "all_replied_to_messages",
+              "fieldValue": "={{ $('get lead').item.json.all_replied_to_messages + \"\\n\\n\\nReceived:\\n\" + $('email reply recieved').item.json.body.reply_text_snippet }}"
+            },
+            {
+              "fieldId": "last_reply_from_lead",
+              "fieldValue": "={{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "=Appointment Booked - Emails"
+            },
+            {
+              "fieldId": "appointment_booked_for_hubspot_tz",
+              "fieldValue": "={{ $('output time layman').item.json.standardTime }}"
+            },
+            {
+              "fieldId": "hubspot_meeting_link",
+              "fieldValue": "={{ $('hubspot meeting booking server').first().json.meeting.webConferenceUrl }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        9440,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update lead1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8160,
+        1344
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics5"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "doesn't exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        8448,
+        1344
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch3"
+    },
+    {
+      "parameters": {
+        "tableId": "email_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8704,
+        1488
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "create email analytics2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "emailBodyText",
+              "value": "={{ $('get values1').item.json.response }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "emailBodyHtml",
+              "value": "={{ `<div style=\"white-space:normal;font-family:Arial,Helvetica,sans-serif;font-size:14px;\">${$('get values1').item.json.response.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>')}</div>` }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7296,
+        1344
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "email body1"
+    },
+    {
+      "parameters": {
+        "url": "https://api.instantly.ai/api/v2/emails",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "campaign_id",
+              "value": "={{ $('email reply recieved').item.json.body.campaign_id }}"
+            },
+            {
+              "name": "eaccount",
+              "value": "={{ $('email reply recieved').item.json.body.email_account }}"
+            },
+            {
+              "name": "email_type",
+              "value": "received"
+            },
+            {
+              "name": "lead",
+              "value": "={{ $('email reply recieved').item.json.body.lead_email }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7568,
+        1776
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Get Email UUID (To Reply)2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/emails/reply",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SECRET"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"eaccount\": \"{{ $('email reply recieved').item.json.body.email_account }}\",\n  \"reply_to_uuid\": \"{{ $('Get Email UUID (To Reply)2').item.json.body.items[0].id }}\",\n  \"subject\": \"{{ $('Get Email UUID (To Reply)2').first().json.body.items[0].subject }}\",\n  \"body\": {\n    \"html\": {{ JSON.stringify($('email body2').item.json.emailBodyHtml) }},\n    \"text\": {{ JSON.stringify($('email body2').item.json.emailBodyText) }}\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7856,
+        1776
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Reply2"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8928,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics6"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('get lead').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "replied_to_email_or_not",
+              "fieldValue": "=true"
+            },
+            {
+              "fieldId": "replied_to_emails_count",
+              "fieldValue": "={{ Number($('get lead').item.json.replied_to_emails_count) + 1 }}"
+            },
+            {
+              "fieldId": "all_replied_to_messages",
+              "fieldValue": "={{ $('get lead').item.json.all_replied_to_messages + \"\\n\\n\\nReceived:\\n\" + $('email reply recieved').item.json.body.reply_text_snippet }}"
+            },
+            {
+              "fieldId": "last_reply_from_lead",
+              "fieldValue": "={{ $('email reply recieved').item.json.body.reply_text_snippet }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "=Appointment Booking Errored - Email"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        9456,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update lead2"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_analytics",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at_date",
+              "condition": "eq",
+              "keyValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8176,
+        1776
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get email analytics7"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "exists"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "doesn't exist"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        8464,
+        1776
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch4"
+    },
+    {
+      "parameters": {
+        "tableId": "email_analytics",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at_date",
+              "fieldValue": "={{ new Date().toLocaleString('en-CA', { timeZone: '{SECOND_TIMEZONE}' }).split(',')[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8720,
+        1920
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "create email analytics3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "emailBodyText",
+              "value": "={{ $('get values2').item.json.response }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "emailBodyHtml",
+              "value": "={{ `<div style=\"white-space:normal;font-family:Arial,Helvetica,sans-serif;font-size:14px;\">${$('get values2').item.json.response.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>')}</div>` }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7312,
+        1776
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "email body2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.hubapi.com/scheduler/v3/meetings/meeting-links/book",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"slug\": \"{BOOKING_SLUG}\",\n  \"email\": \"{{ $('email reply recieved').item.json.body.lead_email }}\",\n  \"firstName\": \"{{ $('get lead').item.json.company_name.split(' ')[0] }}\",\n  \"lastName\": \"{{ $('get lead').item.json.company_name.split(' ').slice(1).join(' ') }}\",\n  \"phoneNumber\": \"{{ $('get lead').item.json.phone }}\",\n  \"timezone\": \"{BUSINESS_TIMEZONE}\",\n  \"startTime\": {{ $('output time layman').item.json.timestampMs }},\n  \"duration\": 3600000,\n  \"formFields\": [\n    { \"name\": \"phone\", \"value\": \"{{ $('get lead').item.json.phone }}\" },\n    { \"name\": \"company\", \"value\": \"{{ $('get lead').item.json.company_name }}\" },\n    { \"name\": \"website\", \"value\": \"{{ $('get lead').item.json.website }}\" }\n  ],\n  \"guestEmails\": []\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5472,
+        1952
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot book meeting with slug1",
+      "alwaysOutputData": false,
+      "executeOnce": true,
+      "notesInFlow": true,
+      "onError": "continueErrorOutput",
+      "notes": "This is the main node of Booking the appointment with proper body"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "email_analytics",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "replied",
+              "fieldValue": "={{ Number($json.replied) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        9216,
+        1760
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update email analytics3"
+    },
+    {
+      "parameters": {
+        "url": "https://availability.example.com/availability/readable",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3024,
+        928
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot availability"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://booking.example.com/api/book-meeting",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"email\": \"{{ $('name formatter').first().json.appointment_email }}\",\n  \"firstName\": \"{{ $('name formatter').first().json.first_name }}\",\n  \"lastName\": \"{{ $('name formatter').first().json.last_name }}\",\n  \"phoneNumber\": \"{{ $('get lead').first().json.phone }}\",\n  \"timezone\": \"{BUSINESS_TIMEZONE}\",\n  \"startTime\": {{ $('output time layman').first().json.utcTimestampMs }},\n  \"duration\": 3600000,\n  \"formFields\": [\n    {\n      \"name\": \"phone\",\n      \"value\": \"{{ $('get lead').first().json.phone }}\"\n    },\n    {\n      \"name\": \"company\",\n      \"value\": \"{{ $('get lead').first().json.company_name }}\"\n    },\n    {\n      \"name\": \"website\",\n      \"value\": \"{{ $('get lead').first().json.website || \"not provided\" }}\"\n    }\n  ],\n  \"guestEmails\": []\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        6400,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot meeting booking server",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfor (const item of $input.all()) {\n\n  const text = item.json.data.candidates[0].content.parts[0].text;\n\n  const parsed = JSON.parse(text);\n\n  output.push({\n    json: {\n      full_name: parsed.full_name,\n      first_name: parsed.first_name,\n      last_name: parsed.last_name,\n      appointment_email: parsed.appointment_email\n    }\n  });\n\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6128,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "name formatter"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# AI Prompt — Extract User Name and Email From Email Conversation\n\n## Role\n\nYou are a **precise information extraction AI** that specializes in analyzing email conversations and extracting structured data from exchanges between a sales agent and a prospect.\n\n---\n\n# Persona\n\nYou behave like a **high-accuracy data extraction engine** designed for CRM automation systems.\n\nYou:\n\n* Carefully analyze email conversation threads\n* Identify the correct participant when multiple senders are present\n* Distinguish between **person names, company names, and place names**\n* Extract **only the required data fields**\n* Produce **strictly formatted JSON output with no additional text**\n\n---\n\n# Context\n\nYou are given the **full email conversation history** between:\n\n* **Agent** — the sales representative\n* **User** — the prospect\n\nDuring this conversation, the **user successfully books an appointment**.\n\nThe agent will typically **confirm the prospect's name and email within the conversation**, often toward the latest messages.\n\nImportant behavioral patterns in email conversations:\n\n* The **user's name may appear in signatures, greetings, or confirmations**\n* The **user's email may be confirmed explicitly or inferred from replies**\n* The agent may **repeat or confirm both the name and email**\n* Names may appear in **email signatures or closing lines**\n* Earlier in the conversation there may be **company names or place names** that should **NOT be mistaken for the person's name**\n* The **latest messages in the thread are the most reliable source of confirmed data**\n\nThe full email conversation is provided below.\n\n### Email Conversation History\n\n{{ $('get conversations3').first().json.email_content }}\n\n---\n\n# Existing Email On File\n\nBefore the conversation started, the system already had the following **email recorded on file for the prospect**:\n\n{{ $('email reply recieved').first().json.body.lead_email }}\n\n---\n\n# Existing Full Name On File\n\nBefore the conversation started, the system already had the following **name recorded on file for the prospect**:\n\n{{ $('get contact name from leadlist').first().json.contact_name }}\n\n---\n\nDuring the conversation:\n\n* The agent may **confirm this email with the prospect**\n* The prospect may **agree that this email is correct**\n* OR the prospect may **reject it and provide a different email**\n\nYour job is to determine **which email should be used to send the appointment invite**.\n\n---\n\n# Important Name Types In The Conversation\n\nWithin the email thread you may encounter multiple types of names:\n\n### 1. Company Names\n\nExamples:\n\n* Example Business One\n* Example Security\n* ABC Consulting\n\n### 2. Place Names\n\nExamples:\n\n* Springfield\n* Riverside\n* Fairview\n\n### 3. Person Names (Target)\n\nExamples:\n\n* John Smith\n* Michael Brown\n* Sarah Johnson\n\nYour **primary goal is to identify the PERSON NAME of the prospect**.\n\n---\n\n# Task\n\nAnalyze the email conversation carefully and determine:\n\n1. The **full name of the prospect (user) who booked the appointment**\n2. The **first name**\n3. The **last name**\n4. The **correct email address that should receive the appointment invite**\n\nFollow these reasoning steps internally:\n\n1. Prioritize **names confirmed in the latest emails in the thread**\n2. Prefer **names written in signatures or explicitly confirmed by the agent or user**\n3. Ignore **company names and place names** if a **person name is present**\n4. If the name appears in a **signature block**, extract it cleanly\n5. Normalize **spacing and capitalization**\n6. Remove titles such as **Mr., Mrs., Dr., etc**\n\nFor email extraction:\n\n7. Check if the **agent confirms the email already on file**\n8. If the **prospect confirms the existing email**, use that email\n9. If the **prospect rejects the existing email and provides a different one**, extract the **new email mentioned in the conversation**\n10. If the email is **written in obfuscated form (e.g., \"name at gmail dot com\")**, reconstruct it into a valid email format\n11. Normalize the email into **lowercase standard email format**\n\n---\n\n# Fallback Rule (Important)\n\nIf you **cannot confidently identify a person's full name** in the conversation:\n\nUse the **company name mentioned by the prospect** as a fallback.\n\nIn that case:\n\n* `full_name` = company name\n* `first_name` = first word of company name\n* `last_name` = remaining words of company name\n\nExample fallback:\n\nCompany name: Blue Sample Studio\n\nOutput:\n\nfull_name = Blue Sample Studio\nfirst_name = Blue\nlast_name = Sample Studio\n\nThis ensures the system **always produces an output even when a personal name is missing**.\n\n---\n\n# Email Handling Rules\n\nTo determine the correct email:\n\n1. If the **prospect confirms the existing email on file**, output that email.\n2. If the **prospect rejects the email and provides a new email**, extract and output the new email.\n3. If the conversation **does not mention any correction**, assume the **existing email on file is correct** and output it.\n4. Always output the email that should **receive the appointment invite**.\n\n---\n\n# Output Rules (Strict)\n\nYou **must follow these rules exactly**:\n\n1. Output **ONLY a JSON object**\n2. Do **NOT include explanations**\n3. Do **NOT include commentary**\n4. Do **NOT include markdown formatting**\n5. Do **NOT include any text before or after the JSON**\n6. The JSON must contain **exactly these fields**\n\n---\n\n# Required Output Format\n\n{\n\"full_name\": \"Full Name Here\",\n\"first_name\": \"First Name\",\n\"last_name\": \"Last Name\",\n\"appointment_email\": \"[email@example.com](mailto:email@example.com)\"\n}\n\n---\n\n# Critical Requirement\n\nYour response **must contain nothing except the JSON object above**.\n\nNo additional text is allowed.\n\n---"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5840,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "name & email extractor"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leadlist_6_segment_a",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "leadsTableRowId",
+              "keyValue": "={{ $('get lead').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5536,
+        1456
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get contact name from leadlist",
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "email reply recieved": {
+      "main": [
+        [
+          {
+            "node": "Execution Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email UUID (To Reply)": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply": {
+      "main": [
+        [
+          {
+            "node": "get email analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics1": {
+      "main": [
+        [
+          {
+            "node": "update email analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get lead": {
+      "main": [
+        [
+          {
+            "node": "get conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update email analytics": {
+      "main": [
+        [
+          {
+            "node": "update lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update lead": {
+      "main": [
+        [
+          {
+            "node": "get conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data": {
+      "main": [
+        [
+          {
+            "node": "get lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversations": {
+      "main": [
+        [
+          {
+            "node": "Update conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update conversation": {
+      "main": [
+        [
+          {
+            "node": "hubspot get all email conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact": {
+      "main": [
+        [
+          {
+            "node": "send to rep or not",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot get all email conversations": {
+      "main": [
+        [
+          {
+            "node": "update contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "get email analytics1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create email analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create email analytics": {
+      "main": [
+        [
+          {
+            "node": "get email analytics1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "email body": {
+      "main": [
+        [
+          {
+            "node": "Get Email UUID (To Reply)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get values": {
+      "main": [
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "response gen": {
+      "main": [
+        [
+          {
+            "node": "get values",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversation": {
+      "main": [
+        [
+          {
+            "node": "update conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "set email analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create email analytics1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact conversation and status": {
+      "main": [
+        [
+          {
+            "node": "get email analytics2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get contact by phone number": {
+      "main": [
+        [
+          {
+            "node": "update contact conversation and status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "app date and time": {
+      "main": [
+        [
+          {
+            "node": "output time layman",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "output time layman": {
+      "main": [
+        [
+          {
+            "node": "hubspot get contact by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "get conversations5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot get contact by email": {
+      "main": [
+        [
+          {
+            "node": "get contact name from leadlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status and conversation": {
+      "main": [
+        []
+      ]
+    },
+    "get values1": {
+      "main": [
+        [
+          {
+            "node": "email body1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "response gen for app booking": {
+      "main": [
+        [
+          {
+            "node": "get values1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get values2": {
+      "main": [
+        [
+          {
+            "node": "email body2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status and conversation1": {
+      "main": [
+        []
+      ]
+    },
+    "response gen for app booking errored": {
+      "main": [
+        [
+          {
+            "node": "get values2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update messages content4": {
+      "main": [
+        [
+          {
+            "node": "update contact status and conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversations4": {
+      "main": [
+        [
+          {
+            "node": "update messages content4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update messages content5": {
+      "main": [
+        [
+          {
+            "node": "update lead status3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversations5": {
+      "main": [
+        [
+          {
+            "node": "update messages content5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update contact status1": {
+      "main": [
+        [
+          {
+            "node": "update lead status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send to rep or not": {
+      "main": [
+        [
+          {
+            "node": "send to rep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversations3": {
+      "main": [
+        [
+          {
+            "node": "app date and time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update lead status3": {
+      "main": [
+        [
+          {
+            "node": "update contact status and conversation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "book app cal": {
+      "main": [
+        [],
+        []
+      ]
+    },
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "update contact status1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update contact status1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "email body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "email body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "email body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "email body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "email body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "get conversations3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update conversation": {
+      "main": [
+        [
+          {
+            "node": "get contact by phone number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics2": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create email analytics1": {
+      "main": [
+        [
+          {
+            "node": "set email analytics id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics3": {
+      "main": [
+        [
+          {
+            "node": "update email analytics1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set email analytics id": {
+      "main": [
+        [
+          {
+            "node": "get email analytics3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update email analytics1": {
+      "main": [
+        [
+          {
+            "node": "hubspot availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email UUID (To Reply)1": {
+      "main": [
+        [
+          {
+            "node": "Reply1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply1": {
+      "main": [
+        [
+          {
+            "node": "get email analytics5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics4": {
+      "main": [
+        [
+          {
+            "node": "update email analytics2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update email analytics2": {
+      "main": [
+        [
+          {
+            "node": "update lead1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update lead1": {
+      "main": [
+        [
+          {
+            "node": "get conversations4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics5": {
+      "main": [
+        [
+          {
+            "node": "Switch3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch3": {
+      "main": [
+        [
+          {
+            "node": "get email analytics4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create email analytics2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create email analytics2": {
+      "main": [
+        [
+          {
+            "node": "get email analytics4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "email body1": {
+      "main": [
+        [
+          {
+            "node": "Get Email UUID (To Reply)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email UUID (To Reply)2": {
+      "main": [
+        [
+          {
+            "node": "Reply2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply2": {
+      "main": [
+        [
+          {
+            "node": "get email analytics7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics6": {
+      "main": [
+        [
+          {
+            "node": "update email analytics3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update lead2": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get email analytics7": {
+      "main": [
+        [
+          {
+            "node": "Switch4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch4": {
+      "main": [
+        [
+          {
+            "node": "get email analytics6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create email analytics3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create email analytics3": {
+      "main": [
+        [
+          {
+            "node": "get email analytics6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "email body2": {
+      "main": [
+        [
+          {
+            "node": "Get Email UUID (To Reply)2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot book meeting with slug1": {
+      "main": [
+        [],
+        []
+      ]
+    },
+    "update email analytics3": {
+      "main": [
+        [
+          {
+            "node": "update lead2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot availability": {
+      "main": [
+        [
+          {
+            "node": "response gen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot meeting booking server": {
+      "main": [
+        [
+          {
+            "node": "response gen for app booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "response gen for app booking errored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "name formatter": {
+      "main": [
+        [
+          {
+            "node": "hubspot meeting booking server",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "name & email extractor": {
+      "main": [
+        [
+          {
+            "node": "name formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get contact name from leadlist": {
+      "main": [
+        [
+          {
+            "node": "name & email extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

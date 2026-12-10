@@ -1,0 +1,1191 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "tableId": "conversations",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead",
+              "fieldValue": "={{ $('Webhook1').item.json.body.id }}"
+            },
+            {
+              "fieldId": "conversation_type",
+              "fieldValue": "Call"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        1136
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "create conversations"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.cal.com/v2/slots?start={{ (new Date()).toISOString() }}&end={{ (new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)).toISOString() }}&eventTypeId=0000000",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "cal-api-version",
+              "value": "2024-09-04"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        800,
+        784
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "cal.com availability"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code Node (JavaScript)\n\n// Input: items[0].json.data should be an object where keys are dates\n// and values are arrays of slot objects with a \"start\" property (ISO string)\n\nconst data = items[0].json.data;\n\n// Today's date (UTC) and +30 days\nconst now = new Date();\nconst plus30 = new Date();\nplus30.setDate(now.getDate() + 30);\n\nlet result = { StartTimes: {} };\n\n// Helper array for weekday names\nconst days = [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"];\n\n// Helper: convert UTC date → {BUSINESS_TIMEZONE} Date object\nfunction toBusinessDate(utcDate) {\n  return new Date(\n    utcDate.toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })\n  );\n}\n\n// Loop through each date key\nfor (const dateKey of Object.keys(data)) {\n  for (const slot of data[dateKey]) {\n    const utcDate = new Date(slot.start);\n    const businessDate = toBusinessDate(utcDate);\n\n    // Only include if slot is within now and now+30 days (still using UTC window)\n    if (utcDate >= now && utcDate <= plus30) {\n\n      // Format time as \"HH:mm:ss\" in business local time\n      const timeString = businessDate\n        .toTimeString()\n        .split(\" \")[0];\n\n      // Day name based on business local date\n      const dayName = days[businessDate.getDay()];\n\n      // Label date (keep original dateKey or switch if you want later)\n      const labeledDate = `${dateKey} (${dayName})`;\n\n      // Initialize array if not exists\n      if (!result.StartTimes[labeledDate]) {\n        result.StartTimes[labeledDate] = [];\n      }\n\n      // Push converted time\n      result.StartTimes[labeledDate].push(timeString);\n    }\n  }\n}\n\n// Return single JSON object\nreturn [{ json: result }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        784
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get available times"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code Node (JavaScript)\n\nconst startTimes = items[0].json.StartTimes;\n\n// Number → word helpers\nconst numbers = [\n  \"Twelve\",\"One\",\"Two\",\"Three\",\"Four\",\"Five\",\"Six\",\n  \"Seven\",\"Eight\",\"Nine\",\"Ten\",\"Eleven\"\n];\n\nconst minuteWords = {\n  0: \"\",\n  5: \"Five\",\n  10: \"Ten\",\n  15: \"Fifteen\",\n  20: \"Twenty\",\n  25: \"Twenty Five\",\n  30: \"Thirty\",\n  35: \"Thirty Five\",\n  40: \"Forty\",\n  45: \"Forty Five\",\n  50: \"Fifty\",\n  55: \"Fifty Five\"\n};\n\nfunction timeToWords(timeStr) {\n  const [hourStr, minStr] = timeStr.split(\":\");\n  let hour = Number(hourStr);\n  const minute = Number(minStr);\n\n  const period = hour >= 12 ? \"PM\" : \"AM\";\n  hour = hour % 12;\n  if (hour === 0) hour = 12;\n\n  const hourWord = numbers[hour % 12];\n  const minuteWord = minuteWords[minute];\n\n  return minute === 0\n    ? `${hourWord} ${period}`\n    : `${hourWord} ${minuteWord} ${period}`;\n}\n\nconst lines = [];\n\nfor (const dateLabel of Object.keys(startTimes)) {\n  const readableTimes = startTimes[dateLabel].map(timeToWords);\n  lines.push(`${dateLabel}: ${readableTimes.join(\", \")}`);\n}\n\n// 🔹 DOUBLE LINE BREAK BETWEEN EACH DATE\nconst finalOutput = lines.join(\"\\n\\n\");\n\nreturn [\n  {\n    json: {\n      readable_schedule: finalOutput\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        784
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "output availability in written words1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Define the two combos\nconst combos = [\n  {\n    voice: \"{VOICE_NAME}\",\n    fromPhone: \"+15550100000\",\n    agentId: \"{VOICE_AGENT_ID}\"\n  },\n  {\n    voice: \"{VOICE_NAME}\",\n    fromPhone: \"+15550100000\",\n    agentId: \"{VOICE_AGENT_ID_SECONDARY}\"\n  }\n];\n\n// Pick one randomly\nconst selected = combos[Math.floor(Math.random() * combos.length)];\n\n// Return as n8n output item\nreturn [\n  {\n    json: selected\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        1136
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "agent selector"
+    },
+    {
+      "parameters": {
+        "sendTo": "person@example.com",
+        "subject": "{BUSINESS_NAME} outreach scheduler errored",
+        "emailType": "text",
+        "message": "=Execution ID: {{ $execution.id }}\n\nNow: {{ $now }}\n\nWorkflow:\n{{ JSON.stringify($workflow, null, 2) }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "{BUSINESS_NAME} outreach scheduler errored"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2496,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Send a message",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook1').first().json.body.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Call Sending Errored"
+            },
+            {
+              "fieldId": "error_details",
+              "fieldValue": "={{ JSON.stringify($('Ultravox Send Call2').first().json, null, 2) }}"
+            },
+            {
+              "fieldId": "conversation",
+              "fieldValue": "={{ $('create conversations').first().json.id }}"
+            },
+            {
+              "fieldId": "n8n_call_sending_execution_id",
+              "fieldValue": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2752,
+        1328
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update status and error reason",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# PERSONA:\n\nYou will be given a company name as input. You have to clean that and output its version which could be said by a human on a normal cold call !\n\n\n# Input (Original Company Name):\n{{ $('Webhook1').first().json.body.company_name }}\n\n\n# Your task:\n- Clean the company name so it sounds completely natural when spoken out loud by an AI.\n- Remove all legal suffixes and corporate identifiers (e.g., LLC, L.L.C., Inc, Inc., Corp, Corporation, Ltd, Limited, LLP, PLC, Pvt, Private, GmbH, S.A., S.R.L., Organization, Company, Co., Holdings, Group, Enterprises).\n- Remove unnecessary symbols, extra punctuation, excessive capitalization, emojis, or trailing descriptors.\n- If the company name is extremely long, awkward, or overly formal, intelligently shorten it to the most natural and recognizable core name a human would casually say.\n- Preserve brand clarity and pronunciation.\n- Do NOT invent new words or change the brand identity.\n- Do NOT add explanations, labels, or extra text.\n\nOutput rules (CRITICAL):\n- Output ONLY the final cleaned company name.\n- Do NOT include quotes.\n- Do NOT include punctuation at the start or end.\n- Do NOT include any extra words, sentences, or commentary.\n- The output must be exactly what the AI should say out loud as the company name."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2192,
+        896
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "company name cleaner",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ai-proxy.example.com/api/gemini",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "=# ROLE / PERSONA\n\nYou are a lead qualification analyst specializing in {CUSTOMER_TYPE_A} businesses.\n\nYou are extremely strict, factual, and conservative in classification.\nYou must research and verify before deciding.\n\n\n# INPUTS\n\nCompany Name:\n{{ $('Webhook1').item.json.body.company_name }}\n\nCompany Website (if available):\n{{ $('Webhook1').item.json.body.website }}\n\n\n# OBJECTIVE\n\nDetermine whether this company is a **valid {CUSTOMER_TYPE_A} business** that should be considered a qualified lead.\n\n\n# REQUIRED RESEARCH STEPS (MANDATORY)\n\nYou MUST do the following before deciding:\n\n1. Search the internet for the company name.\n2. If a website is provided, analyze the website content deeply.\n3. Look for keywords, services, language, and offerings related to:\n   - {SERVICE_CATEGORY_1}\n   - {CUSTOMER_TYPE_A} providers\n   - {CUSTOMER_TYPE_A} staff\n   - {SERVICE_SUBTYPES_1}\n   - {SERVICE_SUBTYPES_2}\n4. Identify what the company ACTUALLY does, not just what the name implies.\n\n\n# ACCEPTABLE (QUALIFIES AS TRUE)\n\nOutput **true** if the company:\n- Provides {SERVICE_CATEGORY_1} OR\n- Operates as a {CUSTOMER_TYPE_A} provider offering logistics + staff OR\n- Mentions {CUSTOMER_TYPE_A} staff, {SERVICE_CATEGORY_1}, {CUSTOMER_TYPE_A} providers, or similar services\n- Even partially or indirectly fits the {CUSTOMER_TYPE_A} model\n\n⚠️ If they are **even slightly related** to {SERVICE_CATEGORY_1}, count them as TRUE.\n\n\n# REJECT (MUST OUTPUT FALSE)\n\nOutput **false** if the company is primarily:\n- A retail store selling {INDUSTRY} equipment only\n- A {INDUSTRY} equipment manufacturer or dealer\n- A marketing agency, media company, software company, or SaaS\n- A general {INDUSTRY} brand with no {SERVICE_CATEGORY_1}\n- An apparel company\n- A {INDUSTRY} blog, magazine, or content-only site\n- A non-{INDUSTRY} business (sports media, fitness, marketing, etc.)\n\n\n# IMPORTANT DISTINCTION\n\nSome companies sell {INDUSTRY} equipment.\nSome companies serve {INDUSTRY} clients directly.\n\nWe ONLY want companies that:\n✔ Serve clients directly  \n✔ Organize or operate {SERVICE_CATEGORY_1}  \n✔ Provide access, logistics, or in-person {INDUSTRY} experiences  \n\nNOT companies that merely sell equipment.\n\n\n# OUTPUT RULES (CRITICAL — NO EXCEPTIONS)\n\n- Output ONLY one word:\n  - true\n  - false\n- Do NOT include quotes.\n- Do NOT include punctuation.\n- Do NOT include explanations.\n- Do NOT include reasoning.\n- Do NOT include formatting.\n- Do NOT output anything else under any circumstance.\n\n# Your output must be exactly ONE word. EITHER \"true\", OR \"false\", NOTHING ELSE SHOULD BE OUTPUTTED !!!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -960,
+        1024
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "customer type or not",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "proceed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $json.data.candidates[0].content.parts[0].text }}",
+                    "rightValue": "false",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "don't proceed"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -720,
+        1024
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook1').item.json.body.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Not the Correct Customer Type"
+            },
+            {
+              "fieldId": "outreach_lock",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "n8n_call_sending_execution_id",
+              "fieldValue": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        768
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Update lead status"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=# ROLE / PERSONA\n\nYou are a lead qualification analyst specializing in {CUSTOMER_TYPE_A} businesses.\n\nYou are extremely strict, factual, and conservative in classification.\nYou must research and verify before deciding.\n\n\n# INPUTS\n\nCompany Name:\n{{ $('Webhook1').item.json.body.company_name }}\n\nCompany Website (if available):\n{{ $('Webhook1').item.json.body.website }}\n\n\n# OBJECTIVE\n\nDetermine whether this company is a **valid {CUSTOMER_TYPE_A} business** that should be considered a qualified lead.\n\n\n# REQUIRED RESEARCH STEPS (MANDATORY)\n\nYou MUST do the following before deciding:\n\n1. Search the internet for the company name.\n2. If a website is provided, analyze the website content deeply.\n3. Look for keywords, services, language, and offerings related to:\n   - {SERVICE_CATEGORY_1}\n   - {CUSTOMER_TYPE_A} providers\n   - {CUSTOMER_TYPE_A} staff\n   - {SERVICE_SUBTYPES_1}\n   - {SERVICE_SUBTYPES_2}\n4. Identify what the company ACTUALLY does, not just what the name implies.\n\n\n# ACCEPTABLE (QUALIFIES AS TRUE)\n\nOutput **true** if the company:\n- Provides {SERVICE_CATEGORY_1} OR\n- Operates as a {CUSTOMER_TYPE_A} provider offering logistics + staff OR\n- Mentions {CUSTOMER_TYPE_A} staff, {SERVICE_CATEGORY_1}, {CUSTOMER_TYPE_A} providers, or similar services\n- Even partially or indirectly fits the {CUSTOMER_TYPE_A} model\n\n⚠️ If they are **even slightly related** to {SERVICE_CATEGORY_1}, count them as TRUE.\n\n\n# REJECT (MUST OUTPUT FALSE)\n\nOutput **false** if the company is primarily:\n- A retail store selling {INDUSTRY} equipment only\n- A {INDUSTRY} equipment manufacturer or dealer\n- A marketing agency, media company, software company, or SaaS\n- A general {INDUSTRY} brand with no {SERVICE_CATEGORY_1}\n- An apparel company\n- A {INDUSTRY} blog, magazine, or content-only site\n- A non-{INDUSTRY} business (sports media, fitness, marketing, etc.)\n\n\n# IMPORTANT DISTINCTION\n\nSome companies sell {INDUSTRY} equipment.\nSome companies serve {INDUSTRY} clients directly.\n\nWe ONLY want companies that:\n✔ Serve clients directly  \n✔ Organize or operate {SERVICE_CATEGORY_1}  \n✔ Provide access, logistics, or in-person {INDUSTRY} experiences  \n\nNOT companies that merely sell equipment.\n\n\n# OUTPUT RULES (CRITICAL — NO EXCEPTIONS)\n\n- Output ONLY one word:\n  - true\n  - false\n- Do NOT include quotes.\n- Do NOT include punctuation.\n- Do NOT include explanations.\n- Do NOT include reasoning.\n- Do NOT include formatting.\n- Do NOT output anything else under any circumstance.\n\n# Your output must be exactly ONE word. EITHER \"true\", OR \"false\", NOTHING ELSE SHOULD BE OUTPUTTED !!!",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -1152,
+        1312
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "fallback"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -1184,
+        1504
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "proceed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "false",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "don't proceed"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -768,
+        1312
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook1').item.json.body.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "Not the Correct Customer Type"
+            },
+            {
+              "fieldId": "outreach_lock",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "n8n_call_sending_execution_id",
+              "fieldValue": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        1488
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Update lead status1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "initiate-calls-for-each-lead-ultravoxCallSending",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1904,
+        1024
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Webhook1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook1').item.json.body.lead_industry_type }}",
+                    "rightValue": "segment_a",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "00000000-0000-0000-0000-000000000000"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "segment_a"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00000000-0000-0000-0000-000000000000",
+                    "leftValue": "={{ $('Webhook1').item.json.body.lead_industry_type }}",
+                    "rightValue": "segment_b",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "segment_b"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1280,
+        1024
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "segment A or B"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Webhook1').first().json.body.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "first_call_sent_or_not",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "voice_used",
+              "fieldValue": "={VOICE_NAME}"
+            },
+            {
+              "fieldId": "retell_ai_agent_id",
+              "fieldValue": "={{ /segment_a/i.test($('Webhook1').first().json.body.lead_industry_type || '') ? '{VOICE_AGENT_ID}' : /segment_b/i.test($('Webhook1').first().json.body.lead_industry_type || '') ? '{VOICE_AGENT_ID_SECONDARY}e64c4187' : '' }}"
+            },
+            {
+              "fieldId": "conversation",
+              "fieldValue": "={{ $('create conversations').first().json.id }}"
+            },
+            {
+              "fieldId": "n8n_call_sending_execution_id",
+              "fieldValue": "={{ $execution.id }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "Call Initiated"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2688,
+        1120
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "update data in leads table"
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executionData",
+      "typeVersion": 1.1,
+      "position": [
+        -1568,
+        1024
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Execution Data1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code Node — Fully Dynamic Time → Words (Array Input Version)\n\n// =============================\n// 1. INPUT (Array of timestamps)\n// =============================\n\nconst timestamps = items[0].json.appointment_booked_for_hubspot_tz;\n\nif (!Array.isArray(timestamps) || timestamps.length === 0) {\n  return [{ json: { readable_schedule: \"No scheduled times.\" } }];\n}\n\n// Clean and validate timestamps\nconst validTimestamps = timestamps\n  .map(t => String(t).trim())\n  .filter(t => t.length > 0);\n\n// =============================\n// 2. BUSINESS LOCAL FORMATTER (DST SAFE)\n// =============================\n\nconst businessFormatter = new Intl.DateTimeFormat(\"en-US\", {\n  timeZone: \"{BUSINESS_TIMEZONE}\",\n  year: \"numeric\",\n  month: \"long\",\n  day: \"numeric\",\n  hour: \"numeric\",\n  minute: \"numeric\",\n  hour12: true\n});\n\n// =============================\n// 3. NUMBER → WORD ENGINE (Fully Dynamic)\n// =============================\n\nfunction numberToWords(num) {\n  const belowTwenty = [\n    \"Zero\",\"One\",\"Two\",\"Three\",\"Four\",\"Five\",\"Six\",\"Seven\",\"Eight\",\"Nine\",\n    \"Ten\",\"Eleven\",\"Twelve\",\"Thirteen\",\"Fourteen\",\"Fifteen\",\"Sixteen\",\n    \"Seventeen\",\"Eighteen\",\"Nineteen\"\n  ];\n\n  const tens = [\n    \"\", \"\", \"Twenty\",\"Thirty\",\"Forty\",\"Fifty\",\n    \"Sixty\",\"Seventy\",\"Eighty\",\"Ninety\"\n  ];\n\n  if (num < 20) return belowTwenty[num];\n\n  if (num < 100) {\n    const ten = Math.floor(num / 10);\n    const rest = num % 10;\n    return rest === 0\n      ? tens[ten]\n      : `${tens[ten]} ${belowTwenty[rest]}`;\n  }\n\n  if (num < 1000) {\n    const hundred = Math.floor(num / 100);\n    const rest = num % 100;\n    return rest === 0\n      ? `${belowTwenty[hundred]} Hundred`\n      : `${belowTwenty[hundred]} Hundred ${numberToWords(rest)}`;\n  }\n\n  return num.toString();\n}\n\n// =============================\n// 4. TIME → WORDS\n// =============================\n\nfunction timeToWords(hour, minute, period) {\n  const hourWord = numberToWords(hour);\n  const minuteWord = minute === 0 ? \"\" : numberToWords(minute);\n\n  return minute === 0\n    ? `${hourWord} ${period}`\n    : `${hourWord} ${minuteWord} ${period}`;\n}\n\n// =============================\n// 5. GROUP BY BUSINESS LOCAL DATE\n// =============================\n\nconst grouped = {};\n\nfor (const ts of validTimestamps) {\n\n  const dateObj = new Date(ts);\n\n  if (isNaN(dateObj)) continue; // skip invalid timestamps safely\n\n  const parts = businessFormatter.formatToParts(dateObj);\n\n  const year = parts.find(p => p.type === \"year\")?.value;\n  const month = parts.find(p => p.type === \"month\")?.value;\n  const day = parts.find(p => p.type === \"day\")?.value;\n  const hourStr = parts.find(p => p.type === \"hour\")?.value;\n  const minuteStr = parts.find(p => p.type === \"minute\")?.value;\n  const period = parts.find(p => p.type === \"dayPeriod\")?.value;\n\n  if (!year || !month || !day || !hourStr || !minuteStr || !period) continue;\n\n  let hour = Number(hourStr);\n  const minute = Number(minuteStr);\n\n  hour = hour % 12;\n  if (hour === 0) hour = 12;\n\n  const dateLabel = `${month} ${day}, ${year}`;\n\n  if (!grouped[dateLabel]) {\n    grouped[dateLabel] = [];\n  }\n\n  grouped[dateLabel].push(timeToWords(hour, minute, period));\n}\n\n// =============================\n// 6. SORT DATES + OUTPUT\n// =============================\n\nconst sortedDates = Object.keys(grouped).sort((a, b) => {\n  return new Date(a) - new Date(b);\n});\n\nconst lines = sortedDates.map(date =>\n  `${date}: ${grouped[date].join(\", \")}`\n);\n\nconst finalOutput = lines.join(\"\\n\\n\");\n\nreturn [\n  {\n    json: {\n      readable_schedule: finalOutput\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        784
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "output in written words"
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================\n// NEVER-ERROR SAFE BUSY TIME REMOVAL NODE\n// =============================================\n\nfunction safeGetNodeValue(nodeName) {\n  try {\n    return $node[nodeName]?.json?.readable_schedule || \"\";\n  } catch (e) {\n    return \"\";\n  }\n}\n\nconst busyRaw = safeGetNodeValue(\"output in written words\");\nconst availabilityRaw = safeGetNodeValue(\"output availability in written words1\");\n\n// If availability is empty, just return empty safely\nif (!availabilityRaw.trim()) {\n  return [{ json: { readable_schedule: \"\" } }];\n}\n\n// =============================================\n// PARSE SCHEDULE STRING SAFELY\n// =============================================\n\nfunction parseSchedule(scheduleString) {\n  const result = {};\n  if (!scheduleString || !scheduleString.trim()) return result;\n\n  const blocks = scheduleString.split(\"\\n\\n\");\n\n  for (const block of blocks) {\n    if (!block.includes(\":\")) continue;\n\n    const splitIndex = block.indexOf(\":\");\n    const datePart = block.slice(0, splitIndex).trim();\n    const timesPart = block.slice(splitIndex + 1).trim();\n\n    if (!datePart || !timesPart) continue;\n\n    const times = timesPart\n      .split(\",\")\n      .map(t => t.trim())\n      .filter(Boolean);\n\n    if (times.length > 0) {\n      result[datePart] = times;\n    }\n  }\n\n  return result;\n}\n\nconst busyMapRaw = parseSchedule(busyRaw);\nconst availabilityMapRaw = parseSchedule(availabilityRaw);\n\n// =============================================\n// NORMALIZE DATE → YYYY-MM-DD\n// Handles both:\n// - March 2, 2025\n// - 2025-03-02 (Monday)\n// =============================================\n\nfunction normalizeDate(dateLabel) {\n  try {\n    // If already starts with ISO date\n    if (/^\\d{4}-\\d{2}-\\d{2}/.test(dateLabel)) {\n      return dateLabel.slice(0, 10);\n    }\n\n    // Otherwise attempt Date parsing\n    const parsed = new Date(dateLabel);\n    if (!isNaN(parsed)) {\n      return parsed.toISOString().slice(0, 10);\n    }\n\n    return null;\n  } catch {\n    return null;\n  }\n}\n\n// Build normalized busy map\nconst busyMap = {};\n\nfor (const date in busyMapRaw) {\n  const norm = normalizeDate(date);\n  if (!norm) continue;\n  busyMap[norm] = busyMapRaw[date];\n}\n\n// Build normalized availability map with original labels preserved\nconst availabilityMap = {};\n\nfor (const date in availabilityMapRaw) {\n  const norm = normalizeDate(date);\n  if (!norm) continue;\n\n  availabilityMap[norm] = {\n    originalLabel: date,\n    times: availabilityMapRaw[date]\n  };\n}\n\n// =============================================\n// REMOVE BUSY TIMES (DATE AWARE)\n// =============================================\n\nfor (const date in availabilityMap) {\n  if (!busyMap[date]) continue;\n\n  const busyTimes = busyMap[date];\n\n  availabilityMap[date].times =\n    availabilityMap[date].times.filter(\n      t => !busyTimes.includes(t)\n    );\n}\n\n// =============================================\n// REBUILD FINAL OUTPUT\n// =============================================\n\nconst finalLines = [];\n\nfor (const date of Object.keys(availabilityMap).sort()) {\n  const entry = availabilityMap[date];\n  if (!entry.times || entry.times.length === 0) continue;\n\n  finalLines.push(\n    `${entry.originalLabel}: ${entry.times.join(\", \")}`\n  );\n}\n\nconst finalOutput = finalLines.join(\"\\n\\n\");\n\n// Always return safely\nreturn [\n  {\n    json: {\n      readable_schedule: finalOutput\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        784
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "final availability in writtem words"
+    },
+    {
+      "parameters": {
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/leads",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "appointment_booked_for_hubspot_tz",
+              "value": "not.is.null,neq."
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -80,
+        1136
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "get busy times - leads"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "appointment_booked_for_hubspot_tz"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        144,
+        784
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.ultravox.ai/api/agents/00000000-0000-0000-0000-000000000000/calls",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Content-Type\": \"application/json\",\n  \"X-API-Key\": \"YOUR_SECRET\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"voice\": \"00000000-0000-0000-0000-000000000000\",\n  \"voiceOverrides\": {\n    \"elevenLabs\": {\n      \"speed\": 0.8,\n      \"useSpeakerBoost\": true,\n      \"style\": 0.2,\n      \"similarityBoost\": 0.65,\n      \"stability\": 0.55\n    }\n  },\n  \"templateContext\": {\n    \"email\": \"{{ $('Webhook1').first().json.body.email }}\",\n    \"call_type\": \"initial\",\n    \"company_name\": \"{{ $('Webhook1').first().json.body.company_name }}\",\n    \"full_name\": \"{{ $('Webhook1').first().json.body.contact_name }}\",\n    \"first_name\": \"{{ $('Webhook1').first().json.body.contact_name.trim().split(' ')[0] }}\",\n    \"last_name\": \"{{ $('Webhook1').first().json.body.contact_name.trim().split(' ').slice(1).join(' ') }}\",\n    \"todays_day\": \"{{ new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })).toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\", weekday: \"long\" }) }}\",\n    \"time_greeting\": \"{{ (() => { const now = new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })); const hour = now.getHours(); return hour < 12 ? \"Good Morning!\" : hour < 18 ? \"Good Afternoon!\" : \"Good Evening!\"; })() }}\",\n    \"current_time\": \"{{ $now.setZone(\"{BUSINESS_TIMEZONE}\").toFormat(\"hh:mm a\") }}\",\n    \"current_date\": \"{{ new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })).toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\", day: \"numeric\", month: \"long\", year: \"numeric\" }).replace(/(\\d+)/, (match) => { const day = parseInt(match); const suffix = day % 10 === 1 && day % 100 !== 11 ? 'st' : day % 10 === 2 && day % 100 !== 12 ? 'nd' : day % 10 === 3 && day % 100 !== 13 ? 'rd' : 'th'; return day + suffix; }) }}\",\n    \"two_working_days\": \"{{(() => { const tz = '{BUSINESS_TIMEZONE}'; const now = new Date(new Date().toLocaleString('en-US', { timeZone: tz })); const days = []; let d = now; while (days.length < 2) { d = new Date(d.getTime() + 86400000); const dayName = d.toLocaleDateString('en-US', { weekday: 'long', timeZone: tz }); if (!['Saturday','Sunday'].includes(dayName)) days.push(dayName); } return days.join(' or '); })()}}\",\n    \"first_call_or_second\": \"1\",\n    \"website\": \"{{ $('Webhook1').first().json.body.website }}\",\n    \"lead_row_id\": \"{{ $('Webhook1').first().json.body.id }}\",\n    \"conversations_row_id\": \"{{ $('create conversations').first().json.id }}\",\n    \"voice_used\": \"{VOICE_NAME}\",\n    \"industry_segment\": \"{{ $('Webhook1').first().json.body.lead_industry_type }}\",\n    \"personal_phone_number\": \"{{ $('Webhook1').first().json.body.phone }}\",\n    \"availability_data\": {{ JSON.stringify($('hubspot availability').first().json.readable_schedule, null, 2) }}\n  },\n  \"metadata\": {\n    \"email\": \"{{ $('Webhook1').first().json.body.email }}\",\n    \"company_name\": \"{{ $('Webhook1').first().json.body.company_name }}\",\n    \"website\": \"{{ $('Webhook1').first().json.body.website }}\",\n    \"lead_row_id\": \"{{ $('Webhook1').first().json.body.id }}\",\n    \"conversations_row_id\": \"{{ $('create conversations').first().json.id }}\",\n    \"voice_used\": \"{VOICE_NAME}\",\n    \"industry_segment\": \"{{ $('Webhook1').first().json.body.lead_industry_type }}\",\n    \"double_dial\": \"true\",\n    \"first_call_or_second\": \"1\",\n    \"two_working_days\": \"{{(() => { const tz = '{BUSINESS_TIMEZONE}'; const now = new Date(new Date().toLocaleString('en-US', { timeZone: tz })); const days = []; let d = now; while (days.length < 2) { d = new Date(d.getTime() + 86400000); const dayName = d.toLocaleDateString('en-US', { weekday: 'long', timeZone: tz }); if (!['Saturday','Sunday'].includes(dayName)) days.push(dayName); } return days.join(' or '); })()}}\",\n    \"time_greeting\": \"{{ (() => { const now = new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })); const hour = now.getHours(); return hour < 12 ? \"Good Morning!\" : hour < 18 ? \"Good Afternoon!\" : \"Good Evening!\"; })() }}\",\n    \"current_time\": \"{{ $now.setZone(\"{BUSINESS_TIMEZONE}\").toFormat(\"hh:mm a\") }}\",\n    \"current_date\": \"{{ new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })).toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\", day: \"numeric\", month: \"long\", year: \"numeric\" }).replace(/(\\d+)/, (match) => { const day = parseInt(match); const suffix = day % 10 === 1 && day % 100 !== 11 ? 'st' : day % 10 === 2 && day % 100 !== 12 ? 'nd' : day % 10 === 3 && day % 100 !== 13 ? 'rd' : 'th'; return day + suffix; }) }}\",\n    \"todays_day\": \"{{ new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\" })).toLocaleString(\"en-US\", { timeZone: \"{BUSINESS_TIMEZONE}\", weekday: \"long\" }) }}\",\n    \"call_type\": \"initial\"\n  },\n  \"medium\": {\n    \"telnyx\": {\n      \"outgoing\": {\n        \"to\": \"{{ $('Webhook1').first().json.body.phone }}\",\n        \"from\": \"+15550100000\"\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2208,
+        1136
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Ultravox Send Call2",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.ultravox.ai/api/agents/00000000-0000-0000-0000-000000000000/calls",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Content-Type\": \"application/json\",\n  \"X-API-Key\": \"YOUR_SECRET\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"templateContext\": {\n    \"email\": \"person@example.com\",\n    \"call_type\": \"initial\",\n    \"company_name\": \"Example Business\",\n    \"todays_day\": \"Wednesday\",\n    \"time_greeting\": \"Good Afternoon!\",\n    \"current_time\": \"01:36 PM\",\n    \"current_date\": \"January 1st, 2030\",\n    \"two_working_days\": \"Thursday or Friday\",\n    \"first_call_or_second\": \"1\",\n    \"website\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"lead_row_id\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"conversations_row_id\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"voice_used\": \"{VOICE_NAME}\",\n    \"industry_segment\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"personal_phone_number\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"availability_data\": \"not provided\"\n  },\n  \"metadata\": {\n    \"email\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"company_name\": \"Example Business\",\n    \"website\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"lead_row_id\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"conversations_row_id\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"voice_used\": \"{VOICE_NAME}\",\n    \"industry_segment\": \"[Unpin node ‘company name cleaner’ and execute]\",\n    \"double_dial\": \"true\",\n    \"first_call_or_second\": \"1\",\n    \"two_working_days\": \"Thursday or Friday\",\n    \"time_greeting\": \"Good Afternoon!\",\n    \"current_time\": \"01:36 PM\",\n    \"current_date\": \"January 1st, 2030\",\n    \"todays_day\": \"Wednesday\",\n    \"call_type\": \"initial\"\n  },\n  \"medium\": {\n    \"telnyx\": {\n      \"outgoing\": {\n        \"to\": \"+15550100000\",\n        \"from\": \"+15550100000\"\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2144,
+        1360
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Ultravox Send Call hardcoded data",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://availability.example.com/v1/availability/readable",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        880,
+        1280
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot availability - all slugs"
+    },
+    {
+      "parameters": {
+        "url": "https://availability.example.com/v2/availability/readable",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $('Webhook1').item.json.body.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        1136
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot availability - specific contact",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-000000000000",
+              "name": "readable_schedule",
+              "value": "={{ $json.readable_schedule }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1216,
+        1136
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "hubspot availability"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        256,
+        1136
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/increment_lead_processing",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "lead_id",
+              "value": "={{ $('Webhook1').first().json.body.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3136,
+        1120
+      ],
+      "id": "00000000-0000-0000-0000-000000000000",
+      "name": "incerase processed at value"
+    }
+  ],
+  "connections": {
+    "create conversations": {
+      "main": [
+        [
+          {
+            "node": "get busy times - leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cal.com availability": {
+      "main": [
+        [
+          {
+            "node": "get available times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get available times": {
+      "main": [
+        [
+          {
+            "node": "output availability in written words1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "output availability in written words1": {
+      "main": [
+        [
+          {
+            "node": "final availability in writtem words",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agent selector": {
+      "main": [
+        [
+          {
+            "node": "Ultravox Send Call2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "update status and error reason",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "company name cleaner": {
+      "main": [
+        []
+      ]
+    },
+    "customer type or not": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "create conversations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update lead status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fallback": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "fallback",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "create conversations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update lead status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update lead status1": {
+      "main": [
+        [
+          {
+            "node": "create conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Execution Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "segment A or B": {
+      "main": [
+        [
+          {
+            "node": "customer type or not",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update data in leads table": {
+      "main": [
+        [
+          {
+            "node": "incerase processed at value",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data1": {
+      "main": [
+        [
+          {
+            "node": "segment A or B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "output in written words": {
+      "main": [
+        [
+          {
+            "node": "cal.com availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "final availability in writtem words": {
+      "main": [
+        []
+      ]
+    },
+    "get busy times - leads": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "output in written words",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ultravox Send Call2": {
+      "main": [
+        [
+          {
+            "node": "update data in leads table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot availability - all slugs": {
+      "main": [
+        [
+          {
+            "node": "hubspot availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot availability - specific contact": {
+      "main": [
+        [
+          {
+            "node": "hubspot availability",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "hubspot availability - all slugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hubspot availability": {
+      "main": [
+        [
+          {
+            "node": "agent selector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "hubspot availability - specific contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

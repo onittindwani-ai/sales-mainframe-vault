@@ -1,0 +1,289 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT.supabase.co/rest/v1/rpc/get_next_sms_batch",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "limit_val",
+              "value": "15"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000393",
+      "name": "supabase get messages to send",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -192,
+        -96
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000394",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        112,
+        -96
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/webhook/send-actual-sms-from-queue",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sms",
+              "value": "={{ $json.target_sms_data }}"
+            },
+            {
+              "name": "lead_id",
+              "value": "={{ $json.target_lead_id }}"
+            },
+            {
+              "name": "last_sms_sent_number",
+              "value": "={{ $json.target_last_sent_number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000395",
+      "name": "start flow",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        416,
+        -80
+      ],
+      "typeVersion": 4.4
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "triggerAtMinute": 1
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000396",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        -784,
+        -96
+      ],
+      "typeVersion": 1.3,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "minutes"
+      },
+      "id": "00000000-0000-0000-0000-000000000397",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        1024,
+        -80
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {
+              "key": "id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000399",
+      "name": "Execution Data1",
+      "type": "n8n-nodes-base.executionData",
+      "position": [
+        -512,
+        -96
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "content": "## Runs hourly: set the batch size to your own volume",
+        "height": 352,
+        "color": 4
+      },
+      "id": "00000000-0000-0000-0000-000000000400",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -256,
+        -240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Wait between sends: adjust as you ramp volume",
+        "height": 336,
+        "width": 320,
+        "color": 4
+      },
+      "id": "00000000-0000-0000-0000-000000000401",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        912,
+        -240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://YOUR-PROJECT.supabase.co/rest/v1/rpc/complete_sms_job",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SECRET"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "queue_id",
+              "value": "={{ $('Loop Over Items').item.json.batch_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000402",
+      "name": "supabase update batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        688,
+        -80
+      ],
+      "typeVersion": 4.4
+    }
+  ],
+  "connections": {
+    "supabase get messages to send": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "start flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "start flow": {
+      "main": [
+        [
+          {
+            "node": "supabase update batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Execution Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execution Data1": {
+      "main": [
+        [
+          {
+            "node": "supabase get messages to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "supabase update batch": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

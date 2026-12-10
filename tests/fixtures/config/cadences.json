@@ -1,0 +1,49 @@
+{
+  "21-step": [
+    {"day": 0, "channel": "call"},
+    {"day": 0, "channel": "text"},
+    {"day": 0, "channel": "email"},
+    {"day": 2, "channel": "call"},
+    {"day": 2, "channel": "text"},
+    {"day": 2, "channel": "email"},
+    {"day": 5, "channel": "call"},
+    {"day": 5, "channel": "text"},
+    {"day": 5, "channel": "email"},
+    {"day": 9, "channel": "call"},
+    {"day": 9, "channel": "text"},
+    {"day": 9, "channel": "email"},
+    {"day": 14, "channel": "call"},
+    {"day": 14, "channel": "text"},
+    {"day": 14, "channel": "email"},
+    {"day": 20, "channel": "call"},
+    {"day": 20, "channel": "text"},
+    {"day": 20, "channel": "email"},
+    {"day": 26, "channel": "call"},
+    {"day": 26, "channel": "text"},
+    {"day": 26, "channel": "email"}
+  ],
+  "9-step": [
+    {"day": 0, "channel": "call"},
+    {"day": 0, "channel": "text"},
+    {"day": 0, "channel": "email"},
+    {"day": 3, "channel": "call"},
+    {"day": 3, "channel": "text"},
+    {"day": 3, "channel": "email"},
+    {"day": 7, "channel": "call"},
+    {"day": 7, "channel": "text"},
+    {"day": 7, "channel": "email"}
+  ],
+  "6-step": [
+    {"day": 0, "channel": "call"},
+    {"day": 0, "channel": "text"},
+    {"day": 0, "channel": "email"},
+    {"day": 4, "channel": "call"},
+    {"day": 4, "channel": "text"},
+    {"day": 4, "channel": "email"}
+  ],
+  "education-3-step": [
+    {"day": 0, "channel": "email"},
+    {"day": 3, "channel": "text"},
+    {"day": 7, "channel": "call"}
+  ]
+}

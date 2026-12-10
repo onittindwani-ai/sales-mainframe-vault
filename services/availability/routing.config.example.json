@@ -1,0 +1,6 @@
+{
+  "reps": [
+    { "name": "{REP_NAME_1}", "ownerId": "{OWNER_ID_1}" },
+    { "name": "{REP_NAME_2}", "ownerId": "{OWNER_ID_2}" }
+  ]
+}

@@ -1,0 +1,12 @@
+.env
+*.key
+results/*
+!results/.gitkeep
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+dist/
+.env.*
+!.env.example
+.next/

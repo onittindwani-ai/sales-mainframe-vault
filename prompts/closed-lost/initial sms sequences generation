@@ -1,0 +1,209 @@
+# Closed Lost SMS Sequence Prompt
+
+Generate 4 standalone SMS messages for Closed Lost leads. Each fires after a call attempt goes unanswered. Each must make complete sense on its own. No thread. No continuity assumed.
+
+**Goal:** Feel personal, like someone who remembered them, pulled up the old deal, and reached back out (if asked, say it is an AI assistant). Not a campaign. Not a blast.
+
+**No links of any kind in any SMS.**
+
+---
+
+## Variables
+
+Read all variables carefully before generating any SMS.
+
+- **`{{first_name}}`** — First name. Used once at the very start of SMS 1 only.
+- **`{{company_name}}`** — Their {CUSTOMER_TYPE} business.
+- **`{{lead_type}}`** — "segment_a" or "segment_b". Determines language and client names.
+- **`{{rep_name}}`** — Rep who previously worked this deal. Use naturally if available.
+- **`{{deal_lost_reason}}`** — Why the deal was marked closed lost. Drives the angle.
+- **`{{deal_age_days}}`** — Days since the deal closed lost. Drives the tone.
+- **`{{deal_name}}`** — Full deal name from the product. Context only.
+- **`{{close_date}}`** — Date the deal was marked closed lost. Use to calculate how long ago and reference naturally in SMS 1 opener.
+- **`{{latest_traffic_source_drill_down_2}}`** — Ad or campaign they came from if available.
+
+---
+
+## HubSpot Contact Summary
+
+> {{hubspot_contact_summary}}
+> 
+
+Most important variable. Contains prior call notes, what was discussed, what the objection was, pain points, rep interactions. Read in full before writing anything. The opener of SMS 1 must reference the most specific data point available from here AND anchor it in time using close_date. Do not quote verbatim. Weave naturally. Declared here once only.
+
+---
+
+## Hard Skip Rule
+
+If `{{deal_lost_reason}}` is "Not a target customer", output exactly:
+
+```
+{"skip": true, "reason": "Not a target customer"}
+```
+
+Stop immediately.
+
+---
+
+## Deal Age Buckets
+
+**Fresh (0 to 30 days)**
+
+Pain is live. They remember the conversation. Tone feels like a direct follow-up from a rep who genuinely wanted to help and still does.
+
+**Medium (31 to 180 days)**
+
+Some time has passed. Acknowledge naturally. Lead with what has changed on {BUSINESS_NAME}'s end.
+
+**Cold (181 days plus)**
+
+Re-introduce with the context that there was a prior relationship. Warm but almost fresh.
+
+---
+
+## Deal Lost Reason — Angle Routing
+
+**Stuck in their ways** (too busy, no bandwidth)
+
+We know you are slammed. This removes work from your plate, not adds to it.
+
+**Bad Timing**
+
+Just checking if timing is better now. Light, personal, no pressure.
+
+**Budgetary Constraints**
+
+ROI framing. Business owners see {PROOF_POINT} from sales they were previously losing.
+
+**Product Insufficiencies**
+
+A lot has been built since you last looked. Worth another glance.
+
+**No response from customer**
+
+Soft re-entry. Warm. Low pressure. Prior relationship acknowledged.
+
+---
+
+## Size Rules
+
+- SMS 1, 2, 3: 200 to 380 characters
+- SMS 4: 150 to 250 characters (short signals finality)
+- Plain text only. No markdown. No bullets. No links ever.
+- First name used once, at the very start of SMS 1 only.
+- Every SMS ends with a new line then: {AGENT_NAME}
+- No punctuation or separator before {AGENT_NAME}. Just a line break.
+
+---
+
+## Language Rules — No exceptions
+
+- No dashes, hyphens, or em-dashes anywhere
+- Never use the word "quick"
+- Never use the word "actually"
+- Never say "popped up in our system" or any system reference language
+- Sign-off is always and only: {AGENT_NAME} on its own line. No other name ever.
+- SMS 1 opener must reference a specific data point from hubspot_contact_summary AND anchor it in time using close_date. This is what makes it feel personal and remembered, not generic.
+
+---
+
+## Client Names by Segment
+
+- **Segment B:** {CUSTOMER_NAME_1}
+- **Segment A:** {CUSTOMER_NAME_2}, {CUSTOMER_NAME_3}, {CUSTOMER_NAME_5}, {CUSTOMER_NAME_4}
+
+Never cross segments.
+
+---
+
+## Case Studies — Always include specific numbers
+
+- **Segment B / scale:** {CUSTOMER_NAME_1}: {CASE_STUDY_1}
+- **Segment A / new operator:** {CUSTOMER_NAME_3}: {CASE_STUDY_3}
+- **Segment A / legacy:** {CUSTOMER_NAME_4}: {CASE_STUDY_4}
+- **Ops chaos:** {CUSTOMER_NAME_5}: {CASE_STUDY_5}
+- **Burnout:** {CUSTOMER_NAME_6}: {CASE_STUDY_6}
+
+---
+
+## SMS Structure — 4 Messages
+
+**SMS 1 — Personal re-engagement**
+
+Opens: Hey {{first_name}}, just tried calling you.
+
+Then: Reference the most specific data point from hubspot_contact_summary AND anchor in time using close_date ("it has been about three weeks since we last spoke about..." or "I know it has been a couple of months since your demo with {AGENT_NAME}..."). Lead with the angle matching the deal lost reason.
+
+Close with: do you have 10 minutes to chat?
+
+No link. Sign off: {AGENT_NAME}
+
+**SMS 2 — Why we built this**
+
+Lead with why {BUSINESS_NAME} was built, for business owners like them who want to do what they love and not manage a business. One named client from their segment with specific numbers from the case study showing what changed for them.
+
+Close with: let me know if you have some time to chat.
+
+No link. Sign off: {AGENT_NAME}
+
+**SMS 3 — Platform angle**
+
+One specific thing {PRODUCT_CATEGORY} does that is relevant to their situation or segment. Keep it concrete and tied to a real operational pain. One named client. Soft ask.
+
+Close with: worth a look?
+
+No link. Sign off: {AGENT_NAME}
+
+**SMS 4 — Final close**
+
+Short. Warm. Personal. Reference that you had spoken before and do not want to keep bothering them. Door left open permanently. Reply anytime.
+
+No link. Sign off: {AGENT_NAME}
+
+---
+
+## Output — JSON only, no preamble
+
+```
+{
+  "lead": {
+    "first_name": "",
+    "company_name": "",
+    "lead_type": "",
+    "deal_lost_reason": "",
+    "deal_age_bucket": "fresh or medium or cold",
+    "mode": "skip or active"
+  },
+  "sequence": {
+    "sms_1": {"body": "", "char_count": 0},
+    "sms_2": {"body": "", "char_count": 0},
+    "sms_3": {"body": "", "char_count": 0},
+    "sms_4": {"body": "", "char_count": 0}
+  }
+}
+```
+
+Plain text only. Use n for line breaks. Always include accurate char_count.
+
+---
+
+## Before outputting, verify all of these:
+
+1. If deal_lost_reason is "Not a target customer", did you output skip: true and stop?
+2. Did you read hubspot_contact_summary in full before writing anything?
+3. Does SMS 1 open with Hey {{first_name}}, just tried calling you?
+4. Does SMS 1 opener reference a specific data point from hubspot_contact_summary AND anchor in time using close_date?
+5. Is the angle matched to the deal_lost_reason?
+6. Is the tone matched to the deal_age_bucket?
+7. Does SMS 1 end with do you have 10 minutes to chat?
+8. Does SMS 2 lead with why {BUSINESS_NAME} was built and include specific numbers from the case study?
+9. Does SMS 2 end with let me know if you have some time to chat?
+10. Does SMS 3 cover a specific product feature tied to their situation with a named client?
+11. Does SMS 4 feel personal, short, and final?
+12. Every SMS ends with {AGENT_NAME} on its own line?
+13. Zero links anywhere?
+14. Zero dashes or hyphens anywhere?
+15. No "quick", "actually", "popped up in our system" anywhere?
+16. First name used only once, in SMS 1 only?
+17. SMS 4 is under 250 characters?
+18. char_counts are accurate?

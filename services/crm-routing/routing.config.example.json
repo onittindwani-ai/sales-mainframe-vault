@@ -1,0 +1,7 @@
+{
+  "roundRobinSlug": "{BOOKING_SLUG_ROUND_ROBIN}",
+  "reps": [
+    { "name": "{REP_NAME_1}", "slug": "{BOOKING_SLUG_REP_1}" },
+    { "name": "{REP_NAME_2}", "slug": "{BOOKING_SLUG_REP_2}" }
+  ]
+}
