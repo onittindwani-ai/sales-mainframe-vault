@@ -65,7 +65,7 @@
     "input-otp": "latest",
     "jose": "^5.9.6",
     "lucide-react": "^0.454.0",
-    "next": "16.1.6",
+    "next": "16.4.5",
     "next-themes": "^0.4.6",
     "react": "^19",
     "react-day-picker": "latest",
@@ -82,7 +82,7 @@
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2",
     "web-vitals": "latest",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@next/swc-darwin-arm64": "^16.2.6",
